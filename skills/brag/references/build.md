@@ -69,7 +69,7 @@ const end = T.finish();                            // camera, cursor, highlights
 | `type(valEl, phEl, text, at, cps, {mask, blurAt})` | a typed field with a caret and its key sounds |
 | `count(el, to, at, dur, fmt)` · `fill(el, pct, at, dur, prop)` · `draw(fn)` | counters; bars (or `"dash"` for an SVG line with `pathLength="1"`); anything else on the one clock |
 | `modal(el, t0, t1, {backdrop, under})` · `pop(el, t0, t1, {under})` · `sheet(el, t0, t1, {under})` | dialogs, popovers and side sheets above the page (`.tk-dialog`, `.tk-pop`, `.tk-sheet` carry the z-index), with what they cover left out of the audit |
-| `LaunchTour.compare(tl, {at, before, after, dur, split, hold, labels})` | the PR switch: a divider sweeps over one box, revealing `after` over `before`; `split: 0.5` + `hold` holds both halves |
+| `LaunchTour.compare(tl, {at, before, after, dur, split, hold, labels, labelTop})` | the PR switch: a divider in the accent colour sweeps over one box, revealing `after` over `before`; `split: 0.5` + `hold` holds both halves; the Before / After labels sit near the bottom, or at `labelTop` (px) when the camera is pushed in |
 
 ## The engine, in one screen
 

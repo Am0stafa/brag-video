@@ -104,5 +104,5 @@
 .tk-osel { background: var(--tk-brand-soft); border-radius: 6px; z-index: 0; }
 
 /* the PR path's comparison (LaunchTour.compare) */
-.tk-divider { position: absolute; top: 0; bottom: 0; width: 3px; z-index: 30; border-radius: 2px; box-shadow: 0 0 24px rgba(59, 130, 246, 0.7); }
-.tk-cmp-label { position: absolute; top: 16px; z-index: 31; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #ffffff; background: rgba(15, 23, 42, 0.85); white-space: nowrap; }
+.tk-divider { position: absolute; top: 0; bottom: 0; width: 3px; z-index: 30; border-radius: 2px; }
+.tk-cmp-label { position: absolute; bottom: 24px; z-index: 31; font-family: var(--lt-font, sans-serif); padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #ffffff; background: rgba(15, 23, 42, 0.85); white-space: nowrap; }

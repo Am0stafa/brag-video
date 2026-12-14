@@ -241,7 +241,7 @@
 
   // ---- the PR path: before and after in one frame ----
   /**
-   * compare(tl, {at, before, after, dur, split, hold, labels, line, ease}) -> {at, end}
+   * compare(tl, {at, before, after, dur, split, hold, labels, labelTop, line}) -> {at, end}
    * `before` and `after` are two versions of the same screen, laid over each other in one box.
    * From `at`, a divider sweeps left to right over `dur` seconds (default 1.1), revealing `after`;
    * with split (0 to 1) it stops there, so both show side by side; then, after `hold` seconds, it
@@ -256,7 +256,9 @@
     var line = document.createElement("div");
     line.className = "tk-divider";
     line.setAttribute("data-layout-ignore", "");
-    line.style.background = o.line || th.accent;
+    var lineColor = o.line || th.accent;
+    line.style.background = lineColor;
+    line.style.boxShadow = "0 0 18px " + lineColor;   // the glow follows the divider's own colour
     box.appendChild(line);
     var labels = o.labels === false ? null : (o.labels || ["Before", "After"]);
     var lb = null, la = null;
@@ -266,6 +268,8 @@
       la.style.background = th.accent;
       // overlays on purpose: they sit over the screens' text while the divider moves
       lb.setAttribute("data-layout-ignore", ""); la.setAttribute("data-layout-ignore", "");
+      // they sit near the bottom by default, clear of a page's title; labelTop puts them at that y
+      if (o.labelTop !== undefined) { lb.style.top = la.style.top = o.labelTop + "px"; lb.style.bottom = la.style.bottom = "auto"; }
       box.appendChild(lb); box.appendChild(la);
     }
     var seg = split !== undefined
