@@ -10,8 +10,8 @@ the same Docker image the skill uses, never on your Mac.
 | `compositions/transitions.html` | `exit: "none"` followed by another statement on the same stage, then a focus pull and a circle reveal between scenes whose text sits in the same place |
 | `compositions/marks.html` | the product's mark in every form: the bare logo coming into focus (in the lockup and filling the frame), an app icon with its own tile (opening a scene), a gradient tile (filling the frame), the older "pop" landing, and the brand orb |
 | `compositions/backdrops.html` | the living backdrop behind the statements: slats, aurora and grid under lit words and slots, a cut and a focus pull between them, the music's downbeat pulse, and one backdrop shared by a whole world with a bare-logo lockup on it |
-| `../skills/brag/assets/launch/showcase.html` | the skill's showcase example: one world under a shared backdrop, a hook opening into a laptop screen, four title cards with counters over the veiled product, a popover and a notch panel morphing open and closed, a stepping highlight, a counter, a toggle and its toast, notifications, a recap of every feature coming into focus, and the end card |
-| `../skills/brag/assets/launch/example.html` | the skill's own working example |
+| `../skills/brag/assets/launch/tour.html` | the product path's starter, built with the tour kit: one world under a shared backdrop, the hook condensing into the logo and opening into a browser, three chapters with title cards and counters (a dialog with a typed field and the new card landing, counters and bars, a side sheet and a status swap), the camera kept inside the frame, the recap and the end card |
+| `../skills/brag/assets/launch/compare.html` | the PR path's starter: the problem as a statement, the old screen with its friction, a title card, the before/after sweep (`LaunchTour.compare`), the new behaviour in use with a popover, and the close with the PR number, on a light product |
 
 Each page must pass four checks:
 
@@ -26,12 +26,12 @@ Each page must pass four checks:
 
 ## Run them
 
-You need Docker and the `brag-tools:0.8.91-r3` image. The skill builds it on its first run, or
-build it yourself with `docker build -t brag-tools:0.8.91-r3 skills/brag/docker`. From the
+You need Docker and the `brag-tools:0.8.91-r4` image. The skill builds it on its first run, or
+build it yourself with `docker build -t brag-tools:0.8.91-r4 skills/brag/docker`. From the
 repository root:
 
 ```bash
-docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r3 sh tests/run-tests.sh
+docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
 ```
 
 - **What it does:** it mounts this repository into the image and runs `tests/run-tests.sh`
