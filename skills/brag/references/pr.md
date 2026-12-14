@@ -93,6 +93,9 @@ The problem (one or two statements, in the user's words)                       4
   when it doesn't (build.md).
 - **Show the friction honestly.** The real old flow: the extra clicks, the error, the wait, the
   empty state after a reload. Never a blurred or uglier "before" than the code had.
+- **Real data by default.** Fill both screens with the records the change's tests, fixtures, seed
+  files, docs or issue show, as they are. "Brag about PR #42 with dummy data" switches to sample
+  data (product.md, "What to write down"), labelled on screen.
 - **Every changed place** gets its own switch, or one comparison that shows them all at once.
   Small side changes go in a quick run before the close.
 - **Several PRs** make one video: lead with the shared outcome, give each change its beat, and list

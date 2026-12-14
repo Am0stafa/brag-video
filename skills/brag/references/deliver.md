@@ -24,20 +24,16 @@ pushed in on the wrong half of the change, a stray space before a comma, a grey 
 white page. Fix, re-take only the fixed moments, and delete `composition/snapshots/` before
 rendering.
 
-## 3. Share copy, credits, privacy
+## 3. Share copy and credits
 
 - `share-copy.txt`: one to three lines, postable as they are. Product: two or three of the video's
   own statements, then the name. PR: what a person can now do, then `#42 · in review` or
   `Shipped in #42`.
 - `credits.md` (sound.md, "Credits").
-- The privacy scan, over everything a viewer or a reader could see:
 
-```bash
-docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/scan_text.py --terms privacy-terms.txt composition brag-plan.md share-copy.txt credits.md
-```
-
-`FAIL` lines are private text the user didn't ask for: replace them with sample data and scan
-again. `WARN` lines (things that look like emails, IPs or keys): confirm each is sample data.
+There is no privacy scan: the videos are the user's own and show real data by default. If the
+user asks for one ("check nothing private is in it"), `scan_text.py --terms <file>` with `deny:`
+lines finds those terms in the composition, the plan and the share copy.
 
 ## 4. Render, in the background
 

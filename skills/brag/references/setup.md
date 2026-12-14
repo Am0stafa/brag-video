@@ -17,8 +17,7 @@ agents don't know this rule; brief them with the read-only template in product.m
 Names below: `<skill-dir>` is this skill's folder (printed as "Base directory for this skill"),
 `$OUT` the absolute output folder, `$PROJECT` the project root. Shell variables don't survive
 between tool calls, so write the values out each time, quote every path, and brace a variable
-before a colon (`"${OUT}:x"`; zsh reads `"$OUT:x"` as a history modifier). Keep absolute paths out
-of the plan and the composition: they contain the user's name.
+before a colon (`"${OUT}:x"`; zsh reads `"$OUT:x"` as a history modifier).
 
 ## Preflight: the very first thing
 
@@ -108,7 +107,7 @@ On an M1 Max a delivery render runs at about real time: 218 s of video with 28 r
 | `make_sfx.py`, `clean_sound.py` | generated effects; a cleaned public-domain recording |
 | `check_summary.py` | `hyperframes check --json`, grouped by kind and moment |
 | `contact_sheet.py` | many frames of a video on one image |
-| `scan_text.py` | the privacy scan, and `--list-text` for the claims check |
+| `scan_text.py` | `--list-text` for the claims check; `--terms` to find given terms, only when asked |
 | `audio_report.py` | loudness and balance; `--hits` checks the typing is heard |
 | `finalize.py` | poster as frame 0, loudness to −14 LUFS, checks nothing else changed |
 | `fetch_fonts.py`, `css_colors.py` | Google Fonts into the composition; `oklch()`/`hsl()` tokens to hex |

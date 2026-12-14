@@ -9,13 +9,19 @@ Every tool runs inside Docker, so nothing is installed on your Mac. There are no
 **Brag about a product:** a full demo that shows every feature, as long as it needs
 
 ```text
-/brag brag about this product, with sample data on test.com
+/brag brag about this product
 ```
 
 **Brag about a pull request:** the problem, the old way, the switch, the new way
 
 ```text
 /brag brag about https://github.com/org/repo/pull/42
+```
+
+Both use your project's real data by default. Add "with dummy data" (or "sample data on test.com") to either one for sample data instead:
+
+```text
+/brag brag about PR #42 with dummy data
 ```
 
 ## Contents
@@ -74,7 +80,7 @@ The first command downloads this repository; the second puts the skill where Cla
 | "with a voice over", "narrate it", "a British male voice" | a narrator (by default, music and sound carry it) |
 | "no music", "calm music", "no typing sound" | the sound |
 | "vertical for Reels", "square" | the format (by default 1920×1080) |
-| "sample data on test.com", "use the real numbers" | the data on screen (by default, fictional stand-ins for anything private) |
+| "with dummy data", "demo data", "sample data on test.com" | the data on screen (by default, your project's real data, as it is) |
 | "show the settings page", "mention Jira", "1,200 orders today" | goes in exactly as you asked |
 
 ## The look, and the agent's taste
@@ -92,7 +98,7 @@ That is a guide, not a recipe. The skill gives the agent menus (backdrops, theme
 
 ## Honest by default. Your words win.
 
-Every name, number and feature on screen comes from your code, your docs, the change, or your request. Real customers, people, internal hosts and keys never appear unless you ask; /brag replaces them with sample data and labels it. For a pull request, it only claims what the change does, and an open PR closes with "in review". If you ask for something the code doesn't have, it goes in as you asked: the honesty rule stops the agent from overselling, never you.
+Every name, number and feature on screen comes from your code, your docs, the change, or your request. **Real data by default:** the customers, hosts, counts and records your docs, screenshots, fixtures or a local instance show go on screen as they are, because the video is yours and you decide what to share. Say "with dummy data" (or "demo data", "sample data on test.com") and /brag uses sample data instead, with a "Sample data" label. For a pull request, it only claims what the change does, and an open PR closes with "in review". If you ask for something the code doesn't have, it goes in as you asked: the honesty rule stops the agent from overselling, never you.
 
 ## What you get
 
@@ -134,6 +140,7 @@ From a 3½-minute, 21-chapter product brag of a large attack surface manager, an
 - **Fixed:** the image build (Hyperframes renamed its skills), punctuation after a lit word ("RAQIB ," is now "RAQIB,"), animations reading a variable a later chapter changed, side sheets painted under table rows, pages cross-fading into each other.
 - **New checks:** the video's length against its ending, and characters the fonts can't draw.
 - **Taste:** the style guide became menus the agent chooses from, with a style card in every plan.
+- **Real data by default:** the video shows the project's real data as it is; "with dummy data" switches to sample data. The privacy-terms file and the privacy scan are gone from the run (the scan stays available on request).
 
 ### Changes on 01-10-26
 
@@ -170,7 +177,7 @@ The second line deletes the version you installed from this repository, so copy 
 | `skills/brag/references/` | What the agent reads, per step: `setup.md` (Docker), `product.md` and `pr.md` (the two paths), `style.md` (the taste guide and its menus), `build.md` (the kit and the engine), `sound.md`, `deliver.md` |
 | `skills/brag/assets/launch/` | The engine (`launch-text.js`, `launch-motion.js`, `launch-ui.js`, `launch.css`), the tour kit (`launch-tour.js`, `tour.css`) and the two starters (`tour.html`, `compare.html`) |
 | `skills/brag/assets/music/`, `assets/sfx/` | Bundled music (with cue files) and sound effects |
-| `skills/brag/scripts/` | Music, sound, fonts, privacy, timing, check-summary and delivery scripts, all run inside Docker |
+| `skills/brag/scripts/` | Music, sound, fonts, timing, check-summary and delivery scripts, all run inside Docker |
 | `skills/brag/docker/Dockerfile` | The recipe for the `brag-tools:0.8.91-r4` image |
 | `docs/using-brag.html` | An interactive guide to the previous version (three videos and a quick version) |
 | `tests/` | The engine and kit tests, run inside the same image |

@@ -26,8 +26,8 @@ given you what the video needs.
    first (`grep -n '^#' doc.md`, or the outline of a doc tool), then read only the section for each
    feature, and the "getting started" or "at a glance" part for the hook. Never read a long doc
    whole, and never paste it into context to search it: query it.
-5. **Screenshots**, if the repo has them: three or four, for layout and spacing. They often show
-   real customer data: never copy what's in them, only the shape.
+5. **Screenshots**, if the repo has them: three or four, for layout, spacing and the real data
+   they show (names, counts, statuses), which the video uses by default.
 6. Stop. Integrations, settings and admin pages need their title, their main control and what it
    changes, not their implementation.
 
@@ -37,11 +37,8 @@ for the docs). Helpers don't know this skill's rules, so start every helper's pr
 ```text
 You are a read-only helper for a video about <product>, in <folder>. Read and report; change
 nothing. Read with your file tools, or grep, sed, cat, head, ls, find and wc. Never run python,
-node, npx, npm, perl or any script on this machine. Don't open .env*, keys, certificates or
-anything under secrets/ or credentials/. Never copy a secret, internal host or URL, email address
-or real customer or person's name into your report: write [private: what it is] and the file, so
-it can go into privacy-terms.txt. Quote the product's own words exactly, with file:line.
-Task: <…>. Report as: <a table>.
+node, npx, npm, perl or any script on this machine. Quote the product's own words and data
+exactly, with file:line. Task: <…>. Report as: <a table>.
 ```
 
 ## What to write down
@@ -53,13 +50,17 @@ Task: <…>. Report as: <a table>.
   theme; the fonts; the logo as simple SVG in its own colours; the icon set.
 - **The hook:** the product's boldest true line, from its own copy or docs ("Find everything
   exposed behind one domain"), or the problem at scale.
-- **Privacy terms** (`privacy-terms.txt`): every real customer, person, host, IP, internal URL,
-  email or account ID you saw, as `deny:` lines; the home folder (`deny: /Users/<name>/`); and an
-  `allow:` line for what the user asked to show (`allow: test.com`).
-- **Sample data** when screens show data: well-known fictional names (Acme, Globex, Initech,
-  Umbrella, or the domain the user gave), addresses from `203.0.113.0/24`, IDs in the product's own
-  format. Make numbers add up across chapters (126 assets = 39 domains + 22 IPs + 36 web + 29
-  certificates, everywhere they appear). Write the sheet into the plan once and reuse it.
+- **The data:** real by default. Use the customers, hosts, counts, findings and records the
+  project's docs, screenshots, fixtures, seed files or a local instance show, as they are; the
+  videos are the user's own, and they decide what to share. Where a screen has no real data in
+  the project, fill it with plausible values in the product's own format and say which screens in
+  the delivery message.
+- **Sample data only when asked** ("with dummy data", "demo data", "sample data on test.com"): use
+  the domain or names the user gave, or well-known fictional ones (Acme, Globex, Initech), with
+  addresses from `203.0.113.0/24`, IDs in the product's own format, and the "Sample data" label on
+  screen (`LaunchUI.sample`).
+- **Either way, the numbers add up** across chapters (126 assets = 39 domains + 22 IPs + 36 web +
+  29 certificates, everywhere they appear). Write the data sheet into the plan once and reuse it.
 
 ## The story
 
@@ -104,11 +105,11 @@ Hook (2–3 statements, 5–9 s) → the last condenses into the bare logo, whic
 <theme, backdrop, accent and flicker palette, type, title cards, transitions, camera energy,
 logo motion, music style/tempo/key, sound palette: one line each (style.md)>
 
-## Sample data
-<the sheet; how the numbers add up>
+## Data
+<real (and from where) or sample (as asked); the sheet; how the numbers add up>
 
 ## Claims
-| On screen | Source | grounded / requested / sample data |
+| On screen | Source | grounded / requested / sample (asked) |
 
 ## Storyboard
 0 Hook — <statements>

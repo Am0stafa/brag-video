@@ -30,7 +30,7 @@ paste the fonts' `@font-face` rules into its `<style>` and set `--lt-font` and `
   the app at the start of `build()`. A 25-page product stays readable this way, and the builders
   `LaunchTour.ui.table`, `badge` and `stack` cover the common shapes.
 - **Its real copy:** page titles, buttons, column names, empty states and the sidebar's labels, as
-  the code writes them. Sample data in every cell, from the plan's sheet.
+  the code writes them. The plan's data sheet in every cell: real data unless sample data was asked for.
 - **Two states of one spot** (a status that flips, "Export" → "Exporting…", a checkbox): build both
   with `ui.stack(a, b, idA, idB)` and swap them with `LaunchUI.swap`. An overlay absolutely placed
   without a positioned parent lands in the wrong place.
