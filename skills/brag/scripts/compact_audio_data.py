@@ -3,7 +3,7 @@
 background needs: [rms, bass] per frame.
 
 Runs inside the brag-tools image, after the hyperframes-creative extraction
-helper (exported with the other Hyperframes skills; see runtime-docker.md):
+helper (exported with the other Hyperframes skills; see setup.md):
 
   python3 <hf-skills>/hyperframes-creative/scripts/extract-audio-data.py music.wav --fps 30 --bands 16 -o audio-data.json
   python3 compact_audio_data.py audio-data.json composition/assets/audio-data.js --fps 30 --duration 30

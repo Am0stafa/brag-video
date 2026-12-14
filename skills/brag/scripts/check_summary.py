@@ -4,7 +4,7 @@
 Runs inside the brag-tools image. The raw report is long (every layout finding carries its
 rectangle, selectors and fix hint, and one transition can produce dozens), so read this instead:
 
-  hyperframes check --json > ../tools/check.json            (runtime-docker.md has the docker form)
+  hyperframes check --json > ../tools/check.json            (setup.md has the docker form)
   python3 check_summary.py tools/check.json [--events tools/launch-events.json]
       [--code content_overlap] [--at 18-19] [--all]
 

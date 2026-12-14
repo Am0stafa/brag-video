@@ -3,7 +3,7 @@
  * launch-text.js types the statements and launch-motion.js joins the scenes; this file animates
  * the product itself, the rebuilt screens between the statements (a console, a dashboard, a
  * phone). Each helper came out of a real run, where writing them by hand caused most of the
- * check-and-fix rounds (step-3-compose.md, "Animate the product screens"):
+ * check-and-fix rounds (build.md):
  *
  *   clock      a scene clock: one function draws typed text, counters and any other changing
  *              state from the timeline's time alone (typed, count and caret give the values)

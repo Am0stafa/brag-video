@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose an original music bed that fits a video's storyboard.
 
-Runs inside the brag-tools image (see references/runtime-docker.md), never on
+Runs inside the brag-tools image (see references/setup.md), never on
 the host. The input is a small JSON plan: tempo, key, a style, and the video's
 sections with an energy level (0-3) and an optional role. The output is:
 

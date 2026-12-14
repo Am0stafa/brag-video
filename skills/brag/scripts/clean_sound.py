@@ -3,7 +3,7 @@
 
 Runs inside the brag-tools image. For sounds that cannot be synthesised — an
 animal call, a door, a crowd — take a public-domain or CC0 recording (see
-references/audio.md for sources and credits) and cut, clean and place it:
+references/sound.md for sources and credits) and cut, clean and place it:
 
   cut          --start/--dur seconds from the source (any format FFmpeg reads)
   band-limit   --band LO HI  (Hz; removes rumble and hiss)

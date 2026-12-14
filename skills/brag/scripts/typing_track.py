@@ -45,7 +45,7 @@ from scipy.io import wavfile
 
 SR = 48000
 
-# fitted to the reference film's first typing hit (see references/launch-style.md, "Sound")
+# fitted to the reference film's first typing hit (see references/style.md, "Sound")
 KEY = {"attack": 0.0017, "f0": 1521.0, "f1": 75.4, "tp": 0.0039, "tb": 0.0056, "fs": 58.5, "ts": 0.006,
        "gs": 0.20, "fk": 421.0, "tk": 0.0074, "gk": 1.08, "tt": 0.0174, "gt": 0.0033, "width": 0.45, "drive": 0.5}
 
