@@ -6,7 +6,7 @@
  *
  * 1. prints the reading-time table: every statement's start, when its last word lands, when it
  *    goes, and whether a viewer can read it (about 0.3 s a word counted from the first word, and
- *    at least 1.2 s after the last word lands; step-2-plan.md, "Reading time"). Run it as soon as
+ *    at least 1.2 s after the last word lands; SKILL.md, rule 4). Run it as soon as
  *    the statements are built, and fix every SHORT row before composing the music: moving a
  *    statement moves the music's sections too.
  * 2. with an output file, writes every typed chunk, transition, click, tap and UI key as {t, kind},
@@ -49,7 +49,7 @@ function printTiming(rows) {
     console.log("reading time: no statements");
     return 0;
   }
-  console.log("reading time: 0.3 s a word from the first word, and 1.2 s after the last word lands (step-2-plan.md)");
+  console.log("reading time: 0.3 s a word from the first word, and 1.2 s after the last word lands (SKILL.md, rule 4)");
   console.log(`  ${pad("#", 3, true)}  ${pad("start", 7, true)} ${pad("last word", 9, true)} ${pad("gone", 7, true)} ` +
     `${pad("words", 5, true)} ${pad("shown", 6, true)} ${pad("after", 6, true)} ${pad("needs", 6, true)}  ${pad("result", 16)} statement`);
   let short = 0;
@@ -100,10 +100,67 @@ function printTiming(rows) {
     const duration = root ? parseFloat(root.getAttribute("data-duration")) : null;
     const events = window.LaunchText.events.slice().sort((a, b) => a.t - b.t);
     const statements = typeof window.LaunchText.timing === "function" ? window.LaunchText.timing() : null;
-    return { duration, events, statements };
+    const tl = window.__timelines.main || Object.values(window.__timelines)[0];
+    const timeline = tl && tl.duration ? Math.round(tl.duration() * 1000) / 1000 : null;
+    const tour = window.LaunchTour && window.LaunchTour.last ? window.LaunchTour.last : null;
+    // glyphs the embedded fonts can't draw: every character on the page against the
+    // unicode-range of the @font-face rules for its family (a fallback font draws the rest)
+    const ranges = {};
+    for (const sheet of Array.from(document.styleSheets)) {
+      let rules = [];
+      try { rules = Array.from(sheet.cssRules || []); } catch (e) { continue; }
+      for (const r of rules) {
+        if (!(r instanceof CSSFontFaceRule)) continue;
+        const fam = (r.style.getPropertyValue("font-family") || "").replace(/["']/g, "").trim();
+        const ur = r.style.getPropertyValue("unicode-range") || "U+0-10FFFF";
+        const list = ur.split(",").map((s) => s.trim().replace(/^U\+/i, "")).map((s) => {
+          if (s.includes("?")) return [parseInt(s.replace(/\?/g, "0"), 16), parseInt(s.replace(/\?/g, "F"), 16)];
+          const [a, b] = s.split("-"); return [parseInt(a, 16), parseInt(b || a, 16)];
+        });
+        (ranges[fam] = ranges[fam] || []).push(...list);
+      }
+    }
+    const missing = {};
+    const families = Object.keys(ranges);
+    if (families.length) {
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const seen = new Set();
+      let n;
+      while ((n = walk.nextNode())) {
+        const el = n.parentElement;
+        if (!el || el.closest("script,style")) continue;
+        const fam = (getComputedStyle(el).fontFamily.split(",")[0] || "").replace(/["']/g, "").trim();
+        if (!ranges[fam]) continue;
+        for (const ch of n.textContent) {
+          const cp = ch.codePointAt(0);
+          if (cp < 33 || seen.has(fam + cp)) continue;
+          seen.add(fam + cp);
+          if (!ranges[fam].some(([a, b]) => cp >= a && cp <= b)) (missing[fam] = missing[fam] || []).push(ch + " U+" + cp.toString(16).toUpperCase().padStart(4, "0"));
+        }
+      }
+    }
+    return { duration, timeline, tour, missing, events, statements };
   });
   await browser.close();
   const short = printTiming(data.statements);
+  if (data.tour && data.tour.chapters && data.tour.chapters.length) {
+    console.log("tour chapters (title card at / product clear at / use ends at):");
+    data.tour.chapters.forEach((c) => console.log(`  ${String(c.n).padStart(2)}  ${c.at.toFixed(2).padStart(7)}  ${c.use.toFixed(2).padStart(7)}  ${c.end.toFixed(2).padStart(7)}  ${c.title}`));
+    console.log(`tour ends at ${data.tour.end.toFixed(2)} s`);
+  }
+  // The ending: clocks and the end card run to data-duration on purpose, so the timeline's own
+  // length always matches it. Judge the ending from the last thing that happens instead: the last
+  // typed piece, click or transition (the end card logs its start; its lines and hold take about 3.5 s more).
+  if (data.duration !== null && data.events.length) {
+    const last = data.events[data.events.length - 1].t;
+    const aim = Math.ceil((last + 3.5) * 10) / 10;
+    if (data.timeline !== null && data.timeline > data.duration + 0.05) console.log(`DURATION the timeline runs ${data.timeline.toFixed(2)} s but data-duration is ${data.duration} s: raise data-duration to ${aim}`);
+    else if (data.duration < last + 2.5) console.log(`DURATION the last event is at ${last.toFixed(2)} s but data-duration is ${data.duration} s: the end is cut; set data-duration to about ${aim}`);
+    else if (data.duration > last + 7) console.log(`DURATION the last event is at ${last.toFixed(2)} s, ${(data.duration - last).toFixed(1)} s before data-duration (${data.duration} s): the video ends on a long still; set it to about ${aim}`);
+    else console.log(`duration: data-duration ${data.duration} s, last event at ${last.toFixed(2)} s (about ${aim} s is right)`);
+  }
+  Object.entries(data.missing || {}).forEach(([fam, chars]) =>
+    console.log(`GLYPHS ${fam} has no glyph for ${chars.join(", ")}: a fallback font draws them. Use the product's icon or a word instead (⌘ → "Cmd", → → an arrow icon), or embed a font subset that has them`));
   if (out) {
     fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
     fs.writeFileSync(out, JSON.stringify(data, null, 1));
