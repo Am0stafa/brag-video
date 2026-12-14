@@ -1,0 +1,178 @@
+<!doctype html>
+<!-- The product path's starter (references/build.md): a product tour built with launch-tour.js.
+     Orbit is a fictional task tracker; every name and number here is made up.
+
+     Copy this file to composition/index.html, then replace the app with the real product: its
+     tokens on .tk-app, its sidebar, its pages, its words. Keep the shape:
+       1. one world: a single backdrop under every scene;
+       2. the hook, condensing into the product's bare logo, which opens into the product in a browser;
+       3. one chapter per feature: a title card with a counter over the veiled product, then the
+          feature in use (typing, clicks, dialogs, counters, sheets) while the camera pushes in;
+       4. the recap of every feature, then the end card.
+     Everything in the product is built in build() from small template functions, so a long
+     product stays readable. -->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/launch/launch.css" />
+    <link rel="stylesheet" href="assets/launch/tour.css" />
+    <script src="assets/launch/launch-text.js"></script>
+    <script src="assets/launch/launch-motion.js"></script>
+    <script src="assets/launch/launch-ui.js"></script>
+    <script src="assets/launch/launch-tour.js"></script>
+    <style>
+      @font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: block; src: url('assets/fonts/geist-600-normal-latin.woff2') format('woff2'); }
+      :root { --lt-font: "Geist", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0f14; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #world, .scene { position: absolute; inset: 0; overflow: hidden; }
+      #view { position: absolute; inset: 0; }
+      /* the product's frame: a browser at 1280x760 (bar 40 + page 720), scaled by the camera */
+      #browser { left: 320px; top: 150px; width: 1280px; height: 760px; --lu-window-bg: #0b0f14; --lu-bar-bg: #121821; --lu-url-bg: #0e131a; }
+      #browser .lu-url { display: flex; align-items: center; padding: 0 10px; color: #aab4c0; font-size: 12.5px; }
+      /* the product's own tokens (here: Orbit's) */
+      .tk-app { --tk-font: "Geist", sans-serif; --tk-bg: #0b0f14; --tk-surface: #121821; --tk-sunken: #0e131a; --tk-hover: #17202b;
+        --tk-border: #1e2934; --tk-border2: #2b3947; --tk-ink: #e9eef3; --tk-soft: #b4bfca; --tk-muted: #7f8c99;
+        --tk-brand: #6a4be8; --tk-brand-ink: #c4b5fd; --tk-brand-soft: #241d45; }
+      .col { position: absolute; top: 96px; width: 316px; height: 560px; padding: 12px; }
+      .col h4 { font-size: 13px; color: #b4bfca; margin-bottom: 10px; }
+      .task { height: 52px; padding: 8px 12px; margin-bottom: 8px; background: #121821; border: 1px solid #1e2934; border-radius: 10px; font-size: 13px; }
+      .task small { display: block; color: #7f8c99; font-size: 12px; margin-top: 2px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="36.1" data-width="1920" data-height="1080">
+      <div id="world">
+        <div id="sOpen" class="lt-stage"></div>
+        <div id="sApp" class="scene">
+          <div id="view" data-layout-allow-overflow>
+            <div id="browser" class="lu-browser">
+              <div class="lu-bar"><i></i><i></i><i></i><div class="lu-url"><span id="url">orbit.example/boards</span></div></div>
+              <div class="lu-body"><div class="tk-app" id="app"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="sTitle" class="lt-stage lt-over"></div>
+        <div id="sRecap" class="lt-stage"><div id="recap" class="lu-recap" style="left: 535px; top: 520px; width: 850px"></div></div>
+        <div id="sEnd" class="lt-stage"></div>
+      </div>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const $ = (id) => document.getElementById(id);
+      const { table, badge, stack } = LaunchTour.ui;
+      const LOGO = '<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="15" stroke="#7c5cff" stroke-width="4"/><circle class="moon" cx="24" cy="9" r="5" fill="#c4b5fd"/></svg>';
+
+      // ---- the product, as small templates (replace with the real product's pages) ----
+      const nav = [["nBoards", "Boards"], ["nReports", "Reports"], ["nTasks", "Tasks"]];
+      const head = (title, count, act) => `<div class="tk-ph"><div class="tk-h1">${title}${count ? `<span class="tk-cnt">${count}</span>` : ""}</div><div class="tk-sub">Team Atlas · this week</div>${act ? `<div class="tk-act">${act}</div>` : ""}</div>`;
+      const task = (t, s, id) => `<div class="task" ${id ? `id="${id}"` : ""}>${t}<small>${s}</small></div>`;
+      function app() {
+        return `<div class="tk-sidebar"><div class="tk-brand"><span style="width:22px; height:22px; display:block">${LOGO}</span>Orbit</div>
+            <div class="tk-nav"><div class="lu-select tk-navsel" id="navSel"></div>${nav.map((n) => `<div class="tk-ni" id="${n[0]}">${n[1]}</div>`).join("")}</div></div>
+          <div class="tk-topbar"><div class="tk-input" style="width:280px">Search tasks…</div><span class="tk-grow"></span><span class="tk-b tk-info">Team Atlas</span></div>
+          <div class="tk-main">
+            <div class="tk-page" id="pgBoards">${head("Boards", "12 tasks", `<span class="tk-btn" id="bNew">New task</span>`)}
+              <div class="col" style="left:16px"><h4>To do</h4>${task("Record the product tour", "Maya · new", "bCard")}<div id="bRest">${task("Write release notes", "Maya · due Fri")}${task("Fix login redirect", "Sam · due Thu")}${task("Update pricing page", "Lee · due Mon")}</div></div>
+              <div class="col" style="left:362px"><h4>In progress</h4>${task("Ship the new invites", "Maya · 3 of 5")}${task("Dark mode for reports", "Sam · 1 of 4")}</div>
+              <div class="col" style="left:708px"><h4>Done</h4>${task("Onboarding emails", "Lee · shipped")}${task("Faster search", "Sam · shipped")}</div></div>
+            <div class="tk-page" id="pgReports">${head("Reports", "", "")}
+              <div class="tk-kpis" style="--tk-cols:3">
+                <div class="tk-card tk-kpi"><div class="tk-k">Shipped this week</div><div class="tk-v" id="kShip">48</div></div>
+                <div class="tk-card tk-kpi" id="kCard"><div class="tk-k">Cycle time</div><div class="tk-v"><span id="kCycle">2.4</span> days</div></div>
+                <div class="tk-card tk-kpi"><div class="tk-k">Open tasks</div><div class="tk-v" id="kOpen">12</div></div></div>
+              <div class="tk-card" id="rTeams" style="margin:0 24px; padding:16px">${[["Web", 18], ["Mobile", 14], ["API", 16]].map((r, i) => `<div class="tk-row" style="height:34px; font-size:13px"><span style="width:80px">${r[0]}</span><div class="tk-bar" style="flex:1"><i id="rBar${i}" style="width:${(r[1] / 18) * 100}%"></i></div><b style="width:30px; text-align:right">${r[1]}</b></div>`).join("")}</div></div>
+            <div class="tk-page" id="pgTasks">${head("Tasks", "12 open", "")}
+              ${table([["Task", "320px"], ["Owner", "140px"], ["Status", "1fr"]], [["Ship the new invites", "Maya", badge("In progress", "info")], ["Fix login redirect", "Sam", badge("To do")], ["Update pricing page", "Lee", badge("To do")], ["Dark mode for reports", "Sam", badge("In progress", "info")]], { id: "tTbl", rowId: "tR" })}
+              <div class="tk-sheet" id="tSheet" style="width:380px"><div class="tk-h1" style="font-size:18px">Ship the new invites</div><div class="tk-sub">Owner: Maya · 3 of 5 steps</div>
+                <div class="tk-row" style="margin-top:22px; font-size:13px"><span class="tk-muted">Status</span><span class="tk-grow"></span>${stack(badge("In progress", "info"), badge("Done", "ok"), "tsA", "tsB")}</div>
+                <div class="tk-row" style="margin-top:22px"><span class="tk-btn" id="tDone">Mark done</span></div></div></div>
+          </div>
+          <div class="tk-backdrop" id="ovl"></div>
+          <div class="tk-dialog" id="dlgNew" style="left:420px; top:170px; width:440px"><h3>New task</h3>
+            <div class="tk-lbl">Title</div><div class="tk-input"><span class="tk-val" id="nV"></span><span id="nPh">What needs doing?</span></div>
+            <div class="tk-lbl">Owner</div><div class="tk-select" style="width:160px">Maya</div>
+            <div class="tk-foot"><span class="tk-btn2">Cancel</span><span class="tk-btn" id="nOk">Create</span></div></div>`;
+      }
+
+      function build() {
+        const L = window.LaunchText, M = window.LaunchMotion, U = window.LaunchUI, F = 1 / 30;
+        $("app").innerHTML = app();
+        const world = $("world"), open = $("sOpen"), appScene = $("sApp"), view = $("view");
+        U.ellipsis(view);
+        L.theme({ bg: "#0b0f14", ink: "#e9eef3", accent: "#8b6dff", backdrop: "slats", mark: { name: "Orbit", color: "#7c5cff", svg: LOGO } });
+        L.music({ bpm: 120 });
+        L.backdrop(tl, world);
+        // the logo's own motion: its moon goes once round the orbit as the logo comes into focus
+        const orbit = (glyph, at) => glyph && tl.fromTo(glyph.querySelector(".moon"), { rotation: -360, svgOrigin: "24 24" },
+          { rotation: 0, svgOrigin: "24 24", duration: 1.2, ease: "power2.out", immediateRender: false }, at);
+
+        // the hook condenses into the logo, which opens into the product
+        const h1 = L.statement(tl, open, { at: 0.4, lines: ["Every task your team ships,", "{in one orbit}"], hold: 1.4, exit: "mark", markEnd: "open", next: appScene, markHold: 0.9 });
+        orbit(h1.glyph, h1.markAt);
+
+        const T = LaunchTour.create(tl, { view, scene: appScene, titles: $("sTitle"), frame: { x: 320, y: 150, w: 1280, h: 760 },
+          total: 3, url: $("url"), backdrop: $("ovl"), under: [$("app").querySelector(".tk-sidebar"), $("app").querySelector(".tk-topbar"), $("app").querySelector(".tk-main")] });
+        T.opening(h1.end - 0.45, h1.end + 0.6);
+        T.go($("pgBoards"), 0); T.nav($("navSel"), $("nBoards"), 0); T.url(0, "orbit.example/boards");
+        T.t = h1.end + 0.4;
+
+        // 01 a dialog with a typed field, and the result landing on the board
+        T.chapter(["{Boards} show what everyone", "is working on"], (u) => {
+          T.cursor([{ t: u, at: [1250, 420] }, { t: u + 0.45, at: $("bNew"), click: true, hide: u + 0.7 }]);
+          T.modal($("dlgNew"), u + 0.55, u + 2.6);
+          T.cam(u + 0.55, $("dlgNew"), 1.8, 0.5);
+          T.type($("nV"), $("nPh"), "Record the product tour", u + 0.95, 20, { blurAt: u + 2.2 });
+          T.cursor([{ t: u + 2.35, at: $("nOk"), click: true }]);
+          T.home(u + 2.4);
+          // the new card lands at the top of "To do" and the others make room for it
+          U.fromTo(tl, $("bRest"), { y: -60 }, { y: 0, duration: 0.3, ease: "power2.out" }, u + 2.75);
+          U.show(tl, $("bCard"), u + 2.8, { y: -10, dur: 0.3 });
+          T.cam(u + 2.95, $("bCard"), 1.7, 0.5);
+          T.home(u + 3.9);
+          return u + 4.6;
+        });
+
+        // 02 counters and bars, the camera pushing in on the numbers
+        T.chapter(["{Reports} count what shipped,", "team by team"], (u) => {
+          T.count($("kShip"), 48, u - 0.4, 1.0);
+          T.count($("kCycle"), 2.4, u - 0.35, 1.0);
+          T.count($("kOpen"), 12, u - 0.3, 1.0);
+          [18, 14, 16].forEach((v, i) => T.fill($("rBar" + i), (v / 18) * 100, u + 0.6 + i * 0.12));
+          T.cam(u, $("kCard"), 1.7, 0.6);
+          T.cam(u + 1.6, $("rTeams"), 1.6, 0.6);
+          T.home(u + 3.2);
+          return u + 3.8;
+        }, { prep: (p) => { T.go($("pgReports"), p); T.nav($("navSel"), $("nReports"), p); T.url(p, "orbit.example/reports"); } });
+
+        // 03 a side sheet and a status that changes in place
+        T.chapter(["{Tasks} open into the details,", "one click from done"], (u) => {
+          T.cursor([{ t: u, at: [900, 500] }, { t: u + 0.45, at: $("tR0"), click: true }, { t: u + 1.9, at: $("tDone"), click: true }]);
+          T.sheet($("tSheet"), u + 0.55, null, { under: [$("tTbl")] });
+          T.cam(u + 0.6, $("tSheet"), 1.6, 0.6);
+          U.swap(tl, $("tsA"), $("tsB"), u + 1.95);
+          T.home(u + 3.0);
+          return u + 3.6;
+        }, { prep: (p) => { T.go($("pgTasks"), p); T.nav($("navSel"), $("nTasks"), p); T.url(p, "orbit.example/tasks"); } });
+
+        const tourEnd = T.finish();
+        U.sample(appScene);
+
+        // the recap, then the end card
+        const r = M.focus(tl, { at: tourEnd, from: appScene, to: $("sRecap") });
+        $("recap").innerHTML = ["Boards", "Reports", "Tasks"].map((x) => `<div class="lu-chip"><span class="lu-chip-icon" style="background:#241d45"></span>${x}</div>`).join("");
+        const line = L.statement(tl, $("sRecap"), { at: r.end + 0.1, lines: ["Everything, {in one orbit}"], y: -220, exit: "none" });
+        U.show(tl, $("recap").children, line.built + 0.15, { stagger: 0.12, blur: 10, y: 14, dur: 0.35 });
+        const e = M.focus(tl, { at: line.built + 2.2, from: $("sRecap"), to: $("sEnd") });
+        const card = L.endcard(tl, $("sEnd"), { at: e.end + 0.1, tagline: "Every task, in orbit.", note: "A fictional app from the /brag starters", hold: 2 });
+        orbit(card.glyph, card.markAt);
+        window.__timelines["main"] = tl;
+      }
+      document.fonts.ready.then(build);
+    </script>
+  </body>
+</html>

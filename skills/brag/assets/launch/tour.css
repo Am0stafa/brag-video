@@ -1,0 +1,108 @@
+/* tour.css: building blocks for rebuilding a product's screens fast, for launch-tour.js.
+ *
+ * Set the product's own tokens on the app's root element (the .tk-app box inside the frame) and
+ * every block follows them; a light product just sets light values. Use hex colours so
+ * `hyperframes check` measures contrast. Nothing here names a font family: set --tk-font to the
+ * embedded one. Restyle freely: these are starting shapes, not the product's look.
+ *
+ * Layers: page content (rows are z 1 above their highlight bar) < .tk-backdrop (15) <
+ * .tk-dialog, .tk-sheet, .tk-pop (20) < the cursor (50). Without them, a table row (z 1) paints
+ * over a side sheet that has no z-index, which a real render showed.
+ */
+.tk-app {
+  --tk-bg: #0a0f12; --tk-surface: #10171b; --tk-sunken: #0e1418; --tk-hover: #131c21;
+  --tk-border: #1b2730; --tk-border2: #28384a;
+  --tk-ink: #e8eff2; --tk-soft: #b6c2c9; --tk-muted: #7b8993;
+  --tk-brand: #2563eb; --tk-brand-ink: #93c5fd; --tk-brand-soft: #132a4d; --tk-on-brand: #ffffff;
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden;
+  font-family: var(--tk-font, sans-serif); font-size: 14px; line-height: 1.35;
+  color: var(--tk-ink); background: var(--tk-bg);
+}
+.tk-app * { box-sizing: border-box; }
+.tk-ti { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.tk-full { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.tk-row { display: flex; align-items: center; gap: 10px; }
+.tk-grow { flex: 1; }
+.tk-muted { color: var(--tk-muted); } .tk-soft { color: var(--tk-soft); } .tk-link { color: var(--tk-brand-ink); }
+
+/* the shell: sidebar, top bar, main */
+.tk-sidebar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--tk-side-w, 240px); background: var(--tk-surface); border-right: 1px solid var(--tk-border); }
+.tk-brand { height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid var(--tk-border); font-size: 16px; font-weight: 600; }
+.tk-nav { position: absolute; left: 0; right: 0; top: 56px; }
+.tk-ni { position: relative; z-index: 1; height: 30px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 13.5px; color: var(--tk-soft); white-space: nowrap; }
+.tk-ni.tk-sub { padding-left: 38px; }
+.tk-navsel { background: var(--tk-brand-soft); border-left: 3px solid var(--tk-brand); border-radius: 0; z-index: 0; }
+.tk-topbar { position: absolute; left: var(--tk-side-w, 240px); right: 0; top: 0; height: 48px; border-bottom: 1px solid var(--tk-border); display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--tk-bg); }
+.tk-main { position: absolute; left: var(--tk-side-w, 240px); right: 0; top: 48px; bottom: 0; overflow: hidden; background: var(--tk-bg); }
+.tk-page { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+
+/* page header, buttons, fields */
+.tk-ph { position: relative; padding: 16px 24px 14px; border-bottom: 1px solid var(--tk-border); }
+.tk-crumb { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--tk-muted); margin-bottom: 8px; }
+.tk-h1 { font-size: 25px; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.tk-sub { font-size: 13px; color: var(--tk-muted); margin-top: 3px; white-space: nowrap; }
+.tk-act { position: absolute; right: 24px; bottom: 16px; display: flex; gap: 10px; align-items: center; }
+.tk-cnt { position: relative; white-space: nowrap; font-size: 12px; font-weight: 500; border: 1px solid var(--tk-border2); border-radius: 999px; padding: 1px 8px; color: var(--tk-soft); }
+.tk-btn { height: 34px; padding: 0 14px; border-radius: 8px; background: var(--tk-brand); color: var(--tk-on-brand); font-weight: 600; font-size: 13.5px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; position: relative; }
+.tk-btn2 { height: 34px; padding: 0 12px; border-radius: 8px; background: var(--tk-surface); border: 1px solid var(--tk-border2); color: var(--tk-ink); font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; flex: none; }
+.tk-input { height: 34px; border-radius: 8px; background: var(--tk-sunken); border: 1px solid var(--tk-border); color: var(--tk-muted); font-size: 13px; display: flex; align-items: center; gap: 8px; padding: 0 10px; white-space: nowrap; }
+.tk-input .tk-val { color: var(--tk-ink); }
+.tk-select { height: 32px; padding: 0 10px; border-radius: 8px; background: var(--tk-surface); border: 1px solid var(--tk-border); color: var(--tk-ink); font-size: 13px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; position: relative; }
+.tk-caret { display: inline-block; width: 1.5px; height: 1.05em; background: var(--tk-brand); vertical-align: -0.15em; margin-left: 1px; }
+
+/* cards, numbers, bars */
+.tk-card { background: var(--tk-sunken); border: 1px solid var(--tk-border); border-radius: 12px; position: relative; }
+.tk-kpis { display: grid; gap: 14px; padding: 14px 24px; grid-template-columns: repeat(var(--tk-cols, 4), 1fr); }
+.tk-kpi { padding: 12px 14px; height: 96px; }
+.tk-kpi .tk-k { font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--tk-soft); white-space: nowrap; }
+.tk-kpi .tk-v { font-size: 26px; font-weight: 600; margin-top: 8px; }
+.tk-ic { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #ffffff; flex: none; background: var(--tk-brand); }
+.tk-bar { height: 8px; border-radius: 4px; background: var(--tk-hover); overflow: hidden; position: relative; }
+.tk-bar > i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--tk-brand); }
+.tk-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+/* tables */
+.tk-tbl { position: relative; }
+.tk-tr { display: grid; align-items: center; height: 40px; border-bottom: 1px solid var(--tk-border); padding: 0 24px; font-size: 13px; position: relative; z-index: 1; }
+.tk-tr > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+.tk-th { height: 34px; font-size: 12px; font-weight: 500; color: var(--tk-muted); background: var(--tk-sunken); }
+.tk-rsel { background: var(--tk-hover); border-radius: 0; z-index: 0; }
+
+/* badges: neutral + tones */
+.tk-b { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; border: 1px solid var(--tk-border2); background: var(--tk-hover); color: var(--tk-soft); white-space: nowrap; }
+.tk-ok { background: #0a1f18; border-color: #154533; color: #86efac; }
+.tk-err { background: #2e0e0e; border-color: #5a1a1a; color: #fca5a5; }
+.tk-warn { background: #2a1f0a; border-color: #4a3815; color: #fcd34d; }
+.tk-info { background: var(--tk-brand-soft); border-color: var(--tk-brand); color: var(--tk-brand-ink); }
+.tk-vio { background: #1c1330; border-color: #3b2a63; color: #c4b5fd; }
+
+/* tabs (pill and underline), switches, checkboxes */
+.tk-tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--tk-border); border-radius: 10px; background: var(--tk-sunken); position: relative; width: max-content; }
+.tk-tab { position: relative; z-index: 1; height: 30px; padding: 0 12px; display: flex; align-items: center; font-size: 13px; color: var(--tk-soft); white-space: nowrap; }
+.tk-tabsel { background: var(--tk-border); border-radius: 7px; z-index: 0; }
+.tk-utabs { display: flex; gap: 2px; border-bottom: 1px solid var(--tk-border); padding: 0 24px; position: relative; }
+.tk-utab { position: relative; z-index: 1; height: 38px; padding: 0 12px; display: flex; align-items: center; font-size: 13px; color: var(--tk-soft); white-space: nowrap; }
+.tk-usel { border-bottom: 2px solid var(--tk-brand); background: var(--tk-brand-soft); border-radius: 6px 6px 0 0; z-index: 0; }
+.tk-sw { width: 34px; height: 20px; border-radius: 10px; background: var(--tk-border2); position: relative; flex: none; }
+.tk-sw > i { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; }
+.tk-chk { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--tk-border2); background: var(--tk-sunken); display: inline-grid; place-items: center; flex: none; }
+.tk-chk.tk-on { background: var(--tk-brand); border-color: var(--tk-brand); color: var(--tk-on-brand); }
+
+/* two states of one spot (LaunchTour.ui.stack, for LaunchUI.swap) */
+.tk-stack { position: relative; display: inline-block; }
+.tk-stack > .tk-alt { position: absolute; left: 0; top: 0; }
+
+/* layers over the page */
+.tk-backdrop { position: absolute; z-index: 15; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 7, 9, 0.62); }
+.tk-dialog { position: absolute; z-index: 20; background: var(--tk-surface); border: 1px solid var(--tk-border2); border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); padding: 22px; }
+.tk-dialog h3 { font-size: 17px; font-weight: 600; }
+.tk-lbl { font-size: 13px; font-weight: 500; color: var(--tk-soft); margin: 14px 0 6px; }
+.tk-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.tk-sheet { position: absolute; z-index: 20; right: 0; top: 0; height: 100%; background: var(--tk-surface); border-left: 1px solid var(--tk-border2); box-shadow: -30px 0 80px rgba(0, 0, 0, 0.5); padding: 16px 18px; }
+.tk-pop { position: absolute; z-index: 20; background: var(--tk-surface); border: 1px solid var(--tk-border2); border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55); padding: 6px; }
+.tk-opt { position: relative; z-index: 1; height: 30px; display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 13px; white-space: nowrap; }
+.tk-osel { background: var(--tk-brand-soft); border-radius: 6px; z-index: 0; }
+
+/* the PR path's comparison (LaunchTour.compare) */
+.tk-divider { position: absolute; top: 0; bottom: 0; width: 3px; z-index: 30; border-radius: 2px; box-shadow: 0 0 24px rgba(59, 130, 246, 0.7); }
+.tk-cmp-label { position: absolute; top: 16px; z-index: 31; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: #ffffff; background: rgba(15, 23, 42, 0.85); white-space: nowrap; }

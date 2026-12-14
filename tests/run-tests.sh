@@ -1,7 +1,7 @@
 #!/bin/sh
 # The launch engine's tests. Run them inside the brag-tools image, never on the host:
 #
-#   docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r3 sh tests/run-tests.sh
+#   docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
 #
 # For each page in tests/compositions/ and the skill's own example, it builds a composition from
 # the image's blank template with the current engine (skills/brag/assets/launch) and the Geist
@@ -32,7 +32,7 @@ test_page() {
   dir="$WORK/$name"
   cp -R /opt/brag/templates/landscape "$dir"
   mkdir -p "$dir/assets/launch" "$dir/assets/fonts"
-  cp "$SKILL"/assets/launch/*.js "$SKILL"/assets/launch/launch.css "$dir/assets/launch/"
+  cp "$SKILL"/assets/launch/*.js "$SKILL"/assets/launch/*.css "$dir/assets/launch/"
   cp "$WORK/fonts/geist-600-normal-latin.woff2" "$dir/assets/fonts/"
   cp "$page" "$dir/index.html"
   if [ -n "$seconds" ]; then
@@ -61,8 +61,8 @@ run_page kit tests/compositions/kit.html ""
 run_page transitions tests/compositions/transitions.html ""
 run_page marks tests/compositions/marks.html ""
 run_page backdrops tests/compositions/backdrops.html ""
-run_page example "$SKILL/assets/launch/example.html" 22.5
-run_page showcase "$SKILL/assets/launch/showcase.html" ""
+run_page tour "$SKILL/assets/launch/tour.html" ""
+run_page compare "$SKILL/assets/launch/compare.html" ""
 
 if [ "$failed" -eq 0 ]; then echo "all tests passed"; else echo "$failed test(s) failed"; fi
 exit "$failed"
