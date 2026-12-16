@@ -20,7 +20,7 @@ Whatever the prompt asks for in words goes in. Everything else is yours: decide 
 
 Five things hold for every film:
 
-1. **The typing is this user's signature.** Every statement is typed by /brag's engine (`LaunchText.statement`): the first word in pieces, then word by word, one lit word typed letter by letter and flickering until it settles. Every typed piece gets the deep key from `typing_track.py`, with the music dipping under it. Use `launch-text.js` and that script unmodified, with their default rhythm and sound. Where the words sit, their size, typeface and colours belong to your film; a label that is only data (a clock, a table, the product's own screens) needn't be typed. Only the prompt can switch any of it off.
+1. **The typing is this user's signature.** Every statement is typed by /brag's engine (`LaunchText.statement`): the first word in pieces, then word by word, one lit word typed letter by letter and flickering until it settles. The typing gets the deep key from `typing_track.py`, with the music dipping under it. Use `launch-text.js` and that script unmodified, with their default rhythm and sound. Where the words sit, their size, typeface and colours belong to your film; a label that is only data (a clock, a table, the product's own screens) needn't be typed. Only the prompt can switch any of it off.
 2. **Docker only**, as in /brag's rule 1. Scripts you write run in the image too.
 3. **True or requested**, as in /brag's rule 2. Invent the world; never invent what the product does, or its numbers.
 4. **Readable, and safe to watch.** Every word that matters can be read at the pace it plays. Nothing flashes more than three times a second: that can give someone a seizure, and free-form pictures do it easily (cuts on every beat, stripes flying past, saturated red).
@@ -75,7 +75,8 @@ The renderer jumps to any moment in any order, so a frame is drawn **from its ti
 
 - The GSAP timeline in `window.__timelines["main"]` is the only clock. Register it last, once the scene is built.
 - Drive a scene of your own with one tween over the whole video: `tl.to(clock, { t: D, duration: D, ease: "none", onUpdate: () => draw(clock.t) }, 0)`. `draw(t)` clears and redraws everything. Run a simulation once at load into arrays, then look up `t`. Take randomness from a hash of the index.
-- The typed words go over a scene of your own on a transparent stage, placed where your film has room: `<div class="lt-stage lt-over" style="inset: auto; left: 120px; top: 140px; width: 900px; height: 420px"></div>`. Each stage centres its block; `size` sets the type in px (left out, it follows the stage's width). Give `LaunchText.theme` the `bg` that is really behind the words, because the engine fits every text colour to it, and your own `accent`, `palette` and `--lt-font`.
+- The typed words go over a scene of your own on a transparent stage, placed where your film has room: `<div class="lt-stage lt-over" style="inset: auto; left: 120px; top: 140px; width: 900px; height: 420px"></div>`. Give `LaunchText.theme` the `bg` that is really behind the words, because the engine fits every text colour to it, and your own `accent`, `palette` and `--lt-font`; with the film's own colours in the palette the flicker looks native.
+- The engine centres each block in its stage and glides it there as it grows, so a line first hangs to the right: leave about a quarter of the stage free. `size` sets the type in px, and `maxWidth: 0.99` lets a line use a tight stage (it wraps or shrinks at 80%). Typing takes time: four words and a short lit word fill about two seconds, seven words about two and a half. Write the words before you lock the score.
 - If the picture is drawn from the sound, compose first and lock the timing to it.
 - WebGL works. "WebGL unavailable" in the log only means there is no graphics card: it is drawn in software, and a light three.js scene at 1080p renders at about 2.5 times its length. Vendor any library into `composition/assets/vendor/` with `npm pack` in the container; for three.js that is `three.module.js` with `three.core.js`.
 - Put `data-read` on the element holding any other text a viewer has to read, so its reading time is measured like the statements'.
@@ -88,7 +89,7 @@ docker run --rm --shm-size=2g -v "<brag-dir>/scripts":/skill:ro -v "$OUT":/work 
 docker run --rm --shm-size=2g -v "<brag-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 node /skill/launch_events.cjs composition/index.html tools/launch-events.json
 ```
 
-`frame_order.py` compares pixels, and catches what `check` passes: a scene that remembers its last frame. `launch_events.cjs` times the statements and the `data-read` text, and writes the log the typing sound is made from.
+`frame_order.py` compares pixels, and catches what `check` passes: a scene that remembers its last frame. `launch_events.cjs` times the statements and the `data-read` text, and writes the log the typing sound is made from; its `DURATION` line assumes an end card, so judge a film without one by its last statement's row.
 
 ## 6. The director's cut
 

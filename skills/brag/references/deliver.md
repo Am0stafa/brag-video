@@ -58,7 +58,8 @@ docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag
 - The poster: the settled end card (product) or the after with the feature's name (PR).
   `finalize.py` bakes it as frame 0, normalises to −14 LUFS, and checks nothing else changed; if a
   check fails it keeps the original and says why.
-- `flash_check.py` must say `ok`. A `FLASHES` line names the seconds: hold each state longer, bring the
+- `flash_check.py` must say `ok` on the final file: a draft render blurs flicker away and can pass where
+  the delivery render fails. A `FLASHES` line names the seconds and the part of the screen: hold each state longer, bring the
   colours closer in brightness, or shrink the area, then render again.
 - The typing must be heard on the final file: a typical hit at or above the 85th percentile, within
   20 ms. If not, raise `--duck-db` (up to 6) and rebuild the typing, render and finalize again.

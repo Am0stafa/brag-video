@@ -122,6 +122,8 @@ On an M1 Max a delivery render runs at about real time: 218 s of video with 28 r
   self-update breaks the next command.
 - **Contrast is measured only on hex and `rgb()`:** convert `oklch()`/`hsl()` tokens with
   `css_colors.py --file` and use hex.
+- **A loop that reads lines** (`while read …`) loses the rest of them to a command inside it that reads
+  its input (`hyperframes render`, the Python scripts): end that command with `< /dev/null`.
 - **Piping into a container** needs `docker run -i`; without it stdin is silently empty.
 - **Preview:** `hyperframes preview` isn't reachable from the Mac; review with snapshots.
 - **A blank snapshot** (white with only emoji) is a glitch: re-take that moment alone.

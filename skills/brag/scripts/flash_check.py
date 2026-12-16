@@ -68,9 +68,9 @@ def swings(value, least, allowed):
 
 
 def flashes(out, fps):
-    """Per frame, the most flashes that any window sees in the second ending there."""
+    """Per frame, the most flashes that any window sees in the second ending there, and which window."""
     near, n = max(1, round(0.1 * fps)), len(out)
-    worst = np.zeros(n)
+    worst, place = np.zeros(n), np.zeros((n, 2), np.int32)
     area = WW * WH
     cover = {}
     for s in (1, -1):
@@ -94,8 +94,9 @@ def flashes(out, fps):
             times = np.array(times)
             for i in range(len(times)):
                 inside = int(np.sum((times <= times[i]) & (times > times[i] - fps)))
-                worst[times[i]] = max(worst[times[i]], inside // 2)
-    return worst
+                if inside // 2 > worst[times[i]]:
+                    worst[times[i]], place[times[i]] = inside // 2, (x, y)
+    return worst, place
 
 
 def out_any(out, s, y, x):
@@ -117,7 +118,7 @@ def main():
     reds = flashes(swings(red, 20, lambda at, f: is_red[at, ys, xs] | is_red[f]), fps)
 
     over = 0
-    for name, worst in (("general", general), ("red", reds)):
+    for name, (worst, place) in (("general", general), ("red", reds)):
         bad = np.nonzero(worst > LIMIT)[0]
         over += len(bad)
         groups = []
@@ -127,8 +128,10 @@ def main():
             else:
                 groups.append([f, f])
         for f0, f1 in groups:
-            print(f"FLASHES {name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second (limit {LIMIT})")
-    print(f"flashes: at most {max(general.max(), reds.max()):g} in any second (limit {LIMIT}): {'too many' if over else 'ok'}")
+            x, y = place[f0 + int(worst[f0:f1 + 1].argmax())]
+            print(f"FLASHES {name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
+                  f"(limit {LIMIT}), worst in the part from {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down")
+    print(f"flashes: at most {max(general[0].max(), reds[0].max()):g} in any second (limit {LIMIT}): {'too many' if over else 'ok'}")
     sys.exit(1 if over else 0)
 
 
