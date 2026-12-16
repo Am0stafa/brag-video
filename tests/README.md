@@ -12,8 +12,11 @@ the same Docker image the skill uses, never on your Mac.
 | `compositions/backdrops.html` | the living backdrop behind the statements: slats, aurora and grid under lit words and slots, a cut and a focus pull between them, the music's downbeat pulse, and one backdrop shared by a whole world with a bare-logo lockup on it |
 | `../skills/brag/assets/launch/tour.html` | the product path's starter, built with the tour kit: one world under a shared backdrop, the hook condensing into the logo and opening into a browser, three chapters with title cards and counters (a dialog with a typed field and the new card landing, counters and bars, a side sheet and a status swap), the camera kept inside the frame, the recap and the end card |
 | `../skills/brag/assets/launch/compare.html` | the PR path's starter: the problem as a statement, the old screen with its friction, a title card, the before/after sweep (`LaunchTour.compare`), the new behaviour in use with a popover, and the close with the PR number, on a light product |
+| `compositions/free.html` | a film the way `brag-taste` builds one: scenes of its own (a WebGL shader, a canvas, an SVG line), the engine's typed statements on a small transparent stage over them, and a plain label marked `data-read`. Its frames are also compared by pixels (`frame_order.py`), because the frame-order test below reads elements and can't see inside a canvas |
+| `compositions/unsafe.html` | broken on purpose, and without the engine: a canvas that adds to its last frame, and two texts nobody could read. It passes when `frame_order.py` and `launch_events.cjs --strict` both catch it; `hyperframes check` alone reports 0 errors on that canvas |
+| `flash` (clips made by the runner) | `flash_check.py` on six clips with a known answer: a strobe over the whole frame, one over a corner and a red one must be caught; a slow blink, a tiny light and a faint flicker must pass |
 
-Each page must pass four checks:
+Each page except `unsafe` must pass four checks:
 
 1. `hyperframes lint` passes.
 2. `hyperframes check`, sampled at every tween boundary (`--at-transitions`), finds no errors and

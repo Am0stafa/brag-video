@@ -10,6 +10,9 @@
 #   2. hyperframes check, sampled at every tween boundary, finds no errors and no warnings;
 #   3. every statement can be read (launch_events.cjs --strict);
 #   4. the same frames drawn forward, backward and shuffled look the same (seek-test.cjs).
+# A page with scenes of its own (free) also has its frames compared by pixels (frame_order.py), and a
+# page built to fail (unsafe, without the engine) must be caught by that check and by the reading-time check. The flash
+# check (flash_check.py) is tested on small generated clips (flash): three to catch, three to pass.
 # The results stay in tests/.work/<name>/ (ignored by Git). The font is downloaded once, so the
 # container needs the network.
 set -u
@@ -27,14 +30,20 @@ if ! python3 "$SKILL/scripts/fetch_fonts.py" --font "Geist:600" --out "$WORK/fon
 fi
 failed=0
 
-test_page() {
-  name=$1 page=$2 seconds=$3
+# build_page <name> <page>: the blank template with the current engine, the font and the page, in $dir
+build_page() {
+  name=$1 page=$2
   dir="$WORK/$name"
   cp -R /opt/brag/templates/landscape "$dir"
   mkdir -p "$dir/assets/launch" "$dir/assets/fonts"
   cp "$SKILL"/assets/launch/*.js "$SKILL"/assets/launch/*.css "$dir/assets/launch/"
   cp "$WORK/fonts/geist-600-normal-latin.woff2" "$dir/assets/fonts/"
   cp "$page" "$dir/index.html"
+}
+
+test_page() {
+  seconds=$3
+  build_page "$1" "$2"
   if [ -n "$seconds" ]; then
     # the example plays a music bed and a typing track: silent files of the right length
     mkdir -p "$dir/assets/music" "$dir/assets/sfx"
@@ -53,9 +62,48 @@ test_page() {
   else echo "   frame order: FAILED"; tail -30 "$dir/seek.txt"; failed=$((failed + 1)); fi
 }
 
+# a page with a canvas or WebGL: its frames compared by pixels, which seek-test.cjs can't see
+test_pixels() {
+  if python3 "$SKILL/scripts/frame_order.py" "$WORK/$1" > "$WORK/$1/pixels.txt" 2>&1; then echo "   pixels: $(tail -1 "$WORK/$1/pixels.txt")"
+  else echo "   pixels: FAILED"; cat "$WORK/$1/pixels.txt"; failed=$((failed + 1)); fi
+}
+
+# the page built to fail: passing it is the failure
+test_unsafe() {
+  build_page unsafe tests/compositions/unsafe.html
+  echo "== unsafe (must be caught)"
+  python3 "$SKILL/scripts/frame_order.py" "$dir" > "$dir/pixels.txt" 2>&1
+  if [ $? -eq 1 ] && grep -q "DIFFERENT at" "$dir/pixels.txt"; then echo "   pixels: caught: $(tail -1 "$dir/pixels.txt")"
+  else echo "   pixels: NOT CAUGHT"; cat "$dir/pixels.txt"; failed=$((failed + 1)); fi
+  node "$SKILL/scripts/launch_events.cjs" "$dir/index.html" --strict > "$dir/reading.txt" 2>&1
+  if [ $? -eq 1 ] && grep -q "SHORT" "$dir/reading.txt" && grep -q "NEVER WHOLE  *One half" "$dir/reading.txt"; then echo "   reading time: caught: $(grep -c -E 'SHORT [0-9]|NEVER WHOLE  ' "$dir/reading.txt") of 2 unreadable texts"
+  else echo "   reading time: NOT CAUGHT"; cat "$dir/reading.txt"; failed=$((failed + 1)); fi
+}
+
+# the flash check on clips with a known answer: <name> <caught|ok> <brightness of each pixel, or red>
+test_flash() {
+  dir="$WORK/flash"; mkdir -p "$dir"
+  echo "== flash"
+  gray() { ffmpeg -v error -y -f lavfi -i "color=c=black:s=640x360:r=30:d=3" -vf "geq=lum='$2':cb=128:cr=128" -pix_fmt yuv420p "$dir/$1.mp4"; }
+  gray full-6hz "if(lt(mod(N,5),2.5),235,16)"
+  gray corner-6hz "if(lt(X,200)*lt(Y,115)*lt(mod(N,5),2.5),235,16)"
+  gray full-2hz "if(lt(mod(N,15),7.5),235,16)"
+  gray tiny-6hz "if(lt(X,60)*lt(Y,40)*lt(mod(N,5),2.5),235,16)"
+  gray faint-6hz "if(lt(mod(N,5),2.5),60,45)"
+  ffmpeg -v error -y -f lavfi -i "color=c=0x202020:s=640x360:r=30:d=3" -f lavfi -i "color=c=0xc00000:s=640x360:r=30:d=3" \
+    -filter_complex "[0][1]overlay=enable='lt(mod(n,6),3)'" -pix_fmt yuv420p "$dir/red-5hz.mp4"
+  for c in full-6hz:1 corner-6hz:1 red-5hz:1 full-2hz:0 tiny-6hz:0 faint-6hz:0; do
+    python3 "$SKILL/scripts/flash_check.py" "$dir/${c%:*}.mp4" > "$dir/${c%:*}.txt" 2>&1
+    got=$?
+    if [ "$got" -eq "${c#*:}" ]; then echo "   ${c%:*}: $( [ "$got" -eq 1 ] && echo caught || echo passes ): $(tail -1 "$dir/${c%:*}.txt")"
+    else echo "   ${c%:*}: WRONG (exit $got)"; cat "$dir/${c%:*}.txt"; failed=$((failed + 1)); fi
+  done
+}
+
 # `sh tests/run-tests.sh marks backdrops` runs only the pages named; with no names, all of them
 ONLY=" $* "
-run_page() { case "$ONLY" in "  ") test_page "$@" ;; *" $1 "*) test_page "$@" ;; esac; }
+wanted() { case "$ONLY" in "  "|*" $1 "*) return 0 ;; *) return 1 ;; esac; }
+run_page() { if wanted "$1"; then test_page "$@"; fi; }
 
 run_page kit tests/compositions/kit.html ""
 run_page transitions tests/compositions/transitions.html ""
@@ -63,6 +111,20 @@ run_page marks tests/compositions/marks.html ""
 run_page backdrops tests/compositions/backdrops.html ""
 run_page tour "$SKILL/assets/launch/tour.html" ""
 run_page compare "$SKILL/assets/launch/compare.html" ""
+run_page free tests/compositions/free.html ""
+if wanted free; then
+  test_pixels free
+  # the label's lines are separate blocks: they must not run together into one word
+  if grep -qE "^ +1 .* 4 +[0-9.]+ +[0-9.]+ +[0-9.]+ +ok +Fourteen birds, one wire" "$WORK/free/reading.txt"; then echo "   word count: ok"
+  else echo "   word count: FAILED"; cat "$WORK/free/reading.txt"; failed=$((failed + 1)); fi
+  # the typed statements log their pieces, so the key sound can be made for a film like this too
+  if node "$SKILL/scripts/launch_events.cjs" "$WORK/free/index.html" "$WORK/free/events.json" > /dev/null 2>&1 \
+    && python3 "$SKILL/scripts/typing_track.py" "$WORK/free/events.json" --out "$WORK/free/typing.wav" --placed "$WORK/free/placed.json" > "$WORK/free/typing.txt" 2>&1 \
+    && [ "$(python3 -c "import json; d = json.load(open('$WORK/free/placed.json')); print(len(d if isinstance(d, list) else d['events']))")" -ge 10 ]; then echo "   typing sound: ok"
+  else echo "   typing sound: FAILED"; cat "$WORK/free/typing.txt"; failed=$((failed + 1)); fi
+fi
+if wanted unsafe; then test_unsafe; fi
+if wanted flash; then test_flash; fi
 
 if [ "$failed" -eq 0 ]; then echo "all tests passed"; else echo "$failed test(s) failed"; fi
 exit "$failed"

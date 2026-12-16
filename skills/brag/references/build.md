@@ -116,7 +116,7 @@ Hyperframes renders frames out of order in parallel workers, jumping to a time w
 | table rows painted over a side sheet | rows are `z-index: 1`; the sheet had none | `.tk-sheet`, `.tk-pop`, `.tk-dialog` (z 20) |
 | `content_overlap` on a label the product cuts with "…" | the audit measures the full text | `LaunchUI.ellipsis(view)` first |
 | an element "escapes its container" | the camera moves it on purpose | `data-layout-allow-overflow` on the view |
-| a deliberate overlay over text (a label, a badge on a screenshot) | intended layering | `data-layout-ignore` on the overlay, or `data-layout-allow-overlap` |
+| a deliberate overlay over text (a label, a badge on a screenshot), or the lines of a tightly set headline | intended layering | `data-layout-ignore` on the overlay, or `data-layout-allow-overlap` on each text element itself: it isn't inherited, so on the parent it does nothing |
 | `contrast_aa_failure` under a title card | the veiled page | raise that card's `dim`, or ignore: it's a warning |
 | `contrast_aa_failure` on a button | the brand colour with white text | darken the brand a step for buttons |
 | `X2 is not a function` | a local variable named like a global helper | rename it |

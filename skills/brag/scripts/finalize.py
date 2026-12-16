@@ -4,14 +4,16 @@ nothing else changed.
 
 Runs inside the brag-tools image, from the output directory.
 
-  python3 finalize.py --video brag.mp4 --poster-at 8.3 [--poster brag.jpg] [--loudnorm -14]
+  python3 finalize.py --video brag.mp4 --poster-at 8.3 [--poster brag.jpg] [--loudnorm -14] [--keep-first-frame]
 
 1. Pulls the poster frame at --poster-at into brag.jpg (or .png), colour-correct:
    the video's colour matrix (BT.709 for Hyperframes renders) is named explicitly
    in every conversion, so a saturated brand colour doesn't shift.
 2. Replaces only frame 0 of the video with it, so every platform's idle
    thumbnail is the poster; the rest is re-encoded at CRF 16 with the same
-   colour tags.
+   colour tags. With --keep-first-frame the picture is copied untouched, for a film
+   whose own opening frame should stay; the poster is still written to --poster, to
+   upload as the thumbnail.
 3. With --loudnorm L, also normalises the audio to L LUFS with the true peak at or
    below -1 dBTP, measured after AAC encoding (it retries with a lower peak target if
    the encoder overshoots). When one plain gain fits under the peak target it uses
@@ -102,6 +104,7 @@ def main():
     ap.add_argument("--video", default="brag.mp4")
     ap.add_argument("--poster-at", type=float, required=True)
     ap.add_argument("--poster", default="brag.jpg")
+    ap.add_argument("--keep-first-frame", action="store_true", help="write the poster file but leave the video's picture untouched")
     ap.add_argument("--loudnorm", type=float, help="target integrated loudness in LUFS, e.g. -14")
     a = ap.parse_args()
 
@@ -124,9 +127,12 @@ def main():
 
     def bake(tp_target):
         nonlocal norm_type
-        cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-i", a.video, "-i", a.poster, "-filter_complex", fc,
-               "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
-               "-pix_fmt", "yuv420p"] + before["tags"]
+        if a.keep_first_frame:
+            cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-i", a.video, "-map", "0:v", "-map", "0:a?", "-c:v", "copy"]
+        else:
+            cmd = ["ffmpeg", "-y", "-hide_banner", "-nostats", "-i", a.video, "-i", a.poster, "-filter_complex", fc,
+                   "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
+                   "-pix_fmt", "yuv420p"] + before["tags"]
         use_loudnorm = False
         if normalise:
             m = loudnorm_json(a.video, f"loudnorm=I={a.loudnorm}:TP={tp_target}:LRA=11:print_format=json")
@@ -184,9 +190,13 @@ def main():
         checks.append(("audio present", bool(after["audio"]), after["audio"] or "missing"))
         if not normalise:
             checks.append(("audio byte-identical", audio_md5(a.video) == audio_md5(cand), "stream copy"))
-    poster = np.asarray(Image.open(a.poster).convert("RGB"), dtype=np.float64)
-    p0 = psnr(frame(cand, 0, after), poster)
-    checks.append(("frame 0 is the poster", p0 >= 30, f"PSNR {p0:.1f} dB"))
+    if a.keep_first_frame:
+        p0 = psnr(frame(cand, 0, after), frame(a.video, 0, before))
+        checks.append(("frame 0 unchanged", p0 >= 35, f"PSNR {p0:.1f} dB"))
+    else:
+        poster = np.asarray(Image.open(a.poster).convert("RGB"), dtype=np.float64)
+        p0 = psnr(frame(cand, 0, after), poster)
+        checks.append(("frame 0 is the poster", p0 >= 30, f"PSNR {p0:.1f} dB"))
     mid = before["frames"] // 2
     pm = psnr(frame(cand, mid, after), frame(a.video, mid, before))
     checks.append((f"frame {mid} unchanged", pm >= 35, f"PSNR {pm:.1f} dB"))
@@ -205,7 +215,8 @@ def main():
         sys.exit(1)
     size_before = os.path.getsize(a.video)
     os.replace(cand, a.video)
-    print(f"{a.video}: poster at {a.poster_at}s baked as frame 0 ({before['matrix']}, {before['range']} range); "
+    done = "its own first frame kept, poster from" if a.keep_first_frame else "poster baked as frame 0, from"
+    print(f"{a.video}: {done} {a.poster_at}s ({before['matrix']}, {before['range']} range); "
           f"{size_before / 1e6:.1f} MB -> {os.path.getsize(a.video) / 1e6:.1f} MB; poster {a.poster}")
 
 

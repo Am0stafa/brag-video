@@ -50,13 +50,16 @@ docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag
 docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/audio_report.py brag.mp4 --sections <the plan's sections, e.g. 0-9,9-116.5,116.5-124.5>
 docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/finalize.py --video brag.mp4 --poster-at <a settled frame that names the product> --loudnorm -14
 docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/audio_report.py brag.mp4 --hits tools/typing-placed.json
+docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/flash_check.py brag.mp4
 ```
 
-- Before finalizing, the total is usually around −20 LUFS; that's expected. Look for a section far
+- Before finalizing, the total is usually around −20 LUFS (about −14 when the score plays alone at full volume); that's expected. Look for a section far
   louder or quieter than its neighbours, a silent stretch, or true peaks above −1 dBTP.
 - The poster: the settled end card (product) or the after with the feature's name (PR).
   `finalize.py` bakes it as frame 0, normalises to −14 LUFS, and checks nothing else changed; if a
   check fails it keeps the original and says why.
+- `flash_check.py` must say `ok`. A `FLASHES` line names the seconds: hold each state longer, bring the
+  colours closer in brightness, or shrink the area, then render again.
 - The typing must be heard on the final file: a typical hit at or above the 85th percentile, within
   20 ms. If not, raise `--duck-db` (up to 6) and rebuild the typing, render and finalize again.
 

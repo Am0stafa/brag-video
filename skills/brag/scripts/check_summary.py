@@ -73,12 +73,23 @@ def main():
     wins = windows(a.events)
     t_lo, t_hi = (float(x) for x in a.at.split("-", 1)) if a.at else (None, None)
 
+    # Chrome's WebGL driver complains whenever a screenshot reads the canvas back. Every composition
+    # with a WebGL scene gets a few of these, and nothing in it can change that: set them aside.
+    runtime = d.get("runtime") or {}
+    noise = [f for f in runtime.get("findings", []) if f.get("severity") == "warning"
+             and "GL Driver Message" in (f.get("message") or "") and "ReadPixels" in f["message"]]
+    if noise:
+        runtime["findings"] = [f for f in runtime["findings"] if f not in noise]
+        runtime["warningCount"] = max(0, runtime.get("warningCount", 0) - len(noise))
+
     errors = sum(d.get(p, {}).get("errorCount", 0) for p in PARTS)
     warnings = sum(d.get(p, {}).get("warningCount", 0) for p in PARTS)
     infos = sum(d.get(p, {}).get("infoCount", 0) for p in PARTS)
     version = d.get("_meta", {}).get("version", "?")
     print(f"check: {'ok' if d.get('ok') else 'FAILED'} · hyperframes {version} · {errors} errors, "
           f"{warnings} warnings, {infos} info")
+    if noise:
+        print(f"({len(noise)} WebGL driver messages about reading the canvas back left out: they are harmless)")
 
     for part in PARTS:
         sec = d.get(part)

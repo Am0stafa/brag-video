@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Read the launch engine's logs from a composition: the reading-time check and the event log.
+/* The timing of a composition: the reading-time check and the event log, with or without the launch engine.
  *
  * Runs inside the brag-tools image (Node, Hyperframes' puppeteer-core, the bundled headless
  * shell). It opens the composition, waits for its timeline, and:
@@ -11,6 +11,17 @@
  *    statement moves the music's sections too.
  * 2. with an output file, writes every typed chunk, transition, click, tap and UI key as {t, kind},
  *    the statements' rows and the composition's duration, for typing_track.py and sfx_tags.py.
+ *
+ * A composition that doesn't use the engine (brag-taste) marks each piece of text a viewer has to
+ * read with data-read, on the element that holds the whole piece:
+ *
+ *   <h1 data-read>It writes the <span>music</span> last.</h1>
+ *
+ * Those get the same table, measured from the page: the timeline is stepped every 0.1 s, "start" is
+ * when any of the text shows, "last word" when all of it does (every part at 90% opacity or more,
+ * inside the frame, typed text complete), "gone" when part of it leaves again. The longest showing
+ * counts. It sees opacity, visibility, place and typed text; text drawn on a canvas or revealed by a
+ * clip or a mask has no such state, so time that by the same rule yourself.
  *
  *   node /skill/launch_events.cjs composition/index.html                              # the check
  *   node /skill/launch_events.cjs composition/index.html tools/launch-events.json [--strict]
@@ -55,19 +66,83 @@ function printTiming(rows) {
   let short = 0;
   for (const r of rows) {
     if (!r.ok) short++;
-    const result = r.ok ? "ok" : `SHORT ${r.short.toFixed(2)} s`;
+    const result = r.ok ? "ok" : r.never ? "NEVER WHOLE" : `SHORT ${r.short.toFixed(2)} s`;
     const text = r.text.length > 70 ? r.text.slice(0, 69) + "…" : r.text;
     console.log(`  ${pad(r.n, 3, true)}  ${pad(r.at.toFixed(2), 7, true)} ${pad(r.last.toFixed(2), 9, true)} ` +
       `${pad(r.gone.toFixed(2), 7, true)} ${pad(r.words, 5, true)} ${pad(r.shown.toFixed(2), 6, true)} ` +
       `${pad(r.after.toFixed(2), 6, true)} ${pad(r.need.toFixed(2), 6, true)}  ${pad(result, 16)} ${text}`);
   }
   if (short) {
-    console.log(`${rows.length} statements, ${short} too short to read. Fix them before composing the music: start ` +
+    console.log(`${rows.length} statements, ${short} too short to read (NEVER WHOLE: no moment shows all of it). Fix them before composing the music: start ` +
       "earlier, type faster (`step`), or leave later (`hold`, `until`, or move the transition that takes the stage away).");
   } else {
     console.log(`${rows.length} statements, all readable.`);
   }
   return short;
+}
+
+// The rows for text marked data-read: what a viewer gets to see, sampled from the page itself.
+// Runs in the page. The rule is the engine's (launch-text.js, timing()).
+function readMarked(step) {
+  const READ_WORD = 0.3, READ_AFTER = 1.2;
+  const root = document.querySelector("[data-composition-id]");
+  const tl = window.__timelines.main || Object.values(window.__timelines)[0];
+  const dur = parseFloat(root.getAttribute("data-duration")) || tl.duration();
+  const W = +root.getAttribute("data-width") || innerWidth, H = +root.getAttribute("data-height") || innerHeight;
+  const words = (s) => s.trim().split(/\s+/).filter(Boolean).length;
+  const marked = Array.from(document.querySelectorAll("[data-read]")).map((el) => ({ el, samples: [] }));
+  if (!marked.length) return [];
+  const range = document.createRange();
+  function state(el) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n, any = false, all = true, seen = false;
+    while ((n = walk.nextNode())) {
+      if (!n.textContent.trim()) continue;
+      seen = true;
+      let op = 1;
+      for (let c = n.parentElement; c; c = c.parentElement) op *= +getComputedStyle(c).opacity;
+      if (getComputedStyle(n.parentElement).visibility !== "visible") op = 0;
+      range.selectNodeContents(n);
+      const r = range.getBoundingClientRect();
+      const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
+      const inside = r.width > 0 && r.height > 0 && x >= 0 && x <= W && y >= 0 && y <= H;
+      if (inside && op >= 0.5) any = true;
+      if (!inside || op < 0.9) all = false;
+    }
+    // innerText follows the layout, so lines in separate blocks don't run together into one word
+    const text = (el.innerText !== undefined ? el.innerText : el.textContent).replace(/\s+/g, " ").trim();
+    return { any: any, all: all && seen, text: text };
+  }
+  for (let i = 0; i * step <= dur + 1e-6; i++) {
+    const t = Math.min(dur, i * step);
+    tl.totalTime(Math.min(dur, t + 0.001), true);
+    tl.totalTime(t, false);
+    marked.forEach((m) => m.samples.push(Object.assign({ t: t }, state(m.el))));
+  }
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+  const rows = marked.map((m) => {
+    const full = m.samples.reduce((a, s) => (s.text.length > a.length ? s.text : a), "");
+    let best = null, start = null, last = null;
+    const close = (gone) => {
+      if (start !== null && last !== null && (!best || gone - last > best.gone - best.last)) best = { at: start, last: last, gone: gone };
+      last = null;
+    };
+    m.samples.forEach((s) => {
+      const whole = s.all && s.text === full;
+      if (last !== null && !whole) close(s.t);
+      if (!s.any) start = null;
+      else if (start === null) start = s.t;
+      if (whole && last === null) last = s.t;
+    });
+    close(dur);
+    const n = words(full), at = best ? best.at : 0;
+    const need = best ? Math.max(READ_WORD * n, best.last - at + READ_AFTER) : Math.max(READ_WORD * n, READ_AFTER);
+    const shown = best ? best.gone - at : 0;
+    return { at: r3(at), last: r3(best ? best.last : 0), gone: r3(best ? best.gone : 0), words: n, shown: r3(shown),
+      after: r3(best ? best.gone - best.last : 0), need: r3(need), short: r3(Math.max(0, need - shown)),
+      ok: !!best && need - shown <= step + 1e-6, never: !best, text: full };
+  });
+  return rows.sort((a, b) => a.at - b.at).map((r, i) => Object.assign({ n: i + 1 }, r));
 }
 
 (async () => {
@@ -89,7 +164,7 @@ function printTiming(rows) {
   await page.evaluateOnNewDocument(() => { window.__timelines = window.__timelines || {}; });
   await page.goto("file://" + path.resolve(html), { waitUntil: "load", timeout: 60000 });
   try {
-    await page.waitForFunction(() => window.LaunchText && window.__timelines && Object.keys(window.__timelines).length > 0,
+    await page.waitForFunction(() => window.__timelines && Object.keys(window.__timelines).length > 0,
       { timeout: 60000 });
   } catch (e) {
     notes.forEach((n) => console.error("NOTE " + n));
@@ -98,8 +173,9 @@ function printTiming(rows) {
   const data = await page.evaluate(() => {
     const root = document.querySelector("[data-composition-id]");
     const duration = root ? parseFloat(root.getAttribute("data-duration")) : null;
-    const events = window.LaunchText.events.slice().sort((a, b) => a.t - b.t);
-    const statements = typeof window.LaunchText.timing === "function" ? window.LaunchText.timing() : null;
+    const engine = !!window.LaunchText;
+    const events = engine ? window.LaunchText.events.slice().sort((a, b) => a.t - b.t) : [];
+    const statements = !engine ? [] : typeof window.LaunchText.timing === "function" ? window.LaunchText.timing() : null;
     const tl = window.__timelines.main || Object.values(window.__timelines)[0];
     const timeline = tl && tl.duration ? Math.round(tl.duration() * 1000) / 1000 : null;
     const tour = window.LaunchTour && window.LaunchTour.last ? window.LaunchTour.last : null;
@@ -139,10 +215,18 @@ function printTiming(rows) {
         }
       }
     }
-    return { duration, timeline, tour, missing, events, statements };
+    return { engine, duration, timeline, tour, missing, events, statements };
   });
+  data.read = await page.evaluate(readMarked, 0.1);
   await browser.close();
-  const short = printTiming(data.statements);
+  let short = 0;
+  if (data.engine || !data.read.length) short += printTiming(data.statements);
+  if (data.read.length) {
+    if (data.engine) console.log("text marked data-read:");
+    short += printTiming(data.read);
+  } else if (!data.engine) {
+    console.log("this composition doesn't use the launch engine: mark the text a viewer has to read with data-read to get it timed");
+  }
   if (data.tour && data.tour.chapters && data.tour.chapters.length) {
     console.log("tour chapters (title card at / product clear at / use ends at):");
     data.tour.chapters.forEach((c) => console.log(`  ${String(c.n).padStart(2)}  ${c.at.toFixed(2).padStart(7)}  ${c.use.toFixed(2).padStart(7)}  ${c.end.toFixed(2).padStart(7)}  ${c.title}`));
@@ -151,6 +235,9 @@ function printTiming(rows) {
   // The ending: clocks and the end card run to data-duration on purpose, so the timeline's own
   // length always matches it. Judge the ending from the last thing that happens instead: the last
   // typed piece, click or transition (the end card logs its start; its lines and hold take about 3.5 s more).
+  if (data.duration !== null && data.timeline !== null && !data.events.length && data.timeline > data.duration + 0.05) {
+    console.log(`DURATION the timeline runs ${data.timeline.toFixed(2)} s but data-duration is ${data.duration} s: the end is cut`);
+  }
   if (data.duration !== null && data.events.length) {
     const last = data.events[data.events.length - 1].t;
     const aim = Math.ceil((last + 3.5) * 10) / 10;

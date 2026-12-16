@@ -100,7 +100,8 @@ On an M1 Max a delivery render runs at about real time: 218 s of video with 28 r
 
 | Script | Job |
 |---|---|
-| `launch_events.cjs` (node) | reading time, chapters, ending, glyphs, warnings; with an output file, the event log |
+| `launch_events.cjs` (node) | reading time (the engine's statements, and any text marked `data-read`), chapters, ending, glyphs, warnings; with an output file, the event log |
+| `frame_order.py` | the same moments drawn forward and backward, compared by pixels: for a canvas, WebGL or any scene of your own, which `check` can't judge |
 | `compose_score.py` | original music from a plan of sections |
 | `typing_track.py` | the deep key on every typed piece, and the music ducked under it |
 | `sfx_tags.py` | the sound-effect `<audio>` tags from `tools/sfx.json` and the event log |
@@ -109,7 +110,8 @@ On an M1 Max a delivery render runs at about real time: 218 s of video with 28 r
 | `contact_sheet.py` | many frames of a video on one image |
 | `scan_text.py` | `--list-text` for the claims check; `--terms` to find given terms, only when asked |
 | `audio_report.py` | loudness and balance; `--hits` checks the typing is heard |
-| `finalize.py` | poster as frame 0, loudness to −14 LUFS, checks nothing else changed |
+| `flash_check.py` | flashes in the rendered video, against the limit of three a second (photosensitive epilepsy) |
+| `finalize.py` | poster as frame 0 (or `--keep-first-frame`), loudness to −14 LUFS, checks nothing else changed |
 | `fetch_fonts.py`, `css_colors.py` | Google Fonts into the composition; `oklch()`/`hsl()` tokens to hex |
 | `verify_rig.py`, `compact_audio_data.py` | a raster logo cut into parts; audio-reactive data |
 
