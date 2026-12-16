@@ -4,7 +4,7 @@
 
 Every tool runs inside Docker, so nothing is installed on your Mac. There are no flags: you say what you want in normal words. It works for any product with a codebase: a shop, a dashboard, a developer tool, an attack surface manager. The words, colours, logo and motion all come from the project in front of it.
 
-/brag is a Claude Code skill. This repository holds an improved version of [latent-spaces/brag](https://github.com/latent-spaces/brag), running Hyperframes 0.8.91 in the Docker image `brag-tools:0.8.91-r4`.
+/brag and /brag-taste are Claude Code skills. This repository holds an improved version of [latent-spaces/brag](https://github.com/latent-spaces/brag), running Hyperframes 0.8.91 in the Docker image `brag-tools:0.8.91-r4`.
 
 **Brag about a product:** a full demo that shows every feature, as long as it needs
 
@@ -18,7 +18,13 @@ Every tool runs inside Docker, so nothing is installed on your Mac. There are no
 /brag brag about https://github.com/org/repo/pull/42
 ```
 
-Both use your project's real data by default. Add "with dummy data" (or "sample data on test.com") to either one for sample data instead:
+**Let the agent use its own taste:** one feature, a pull request or the whole product, with nothing fixed but the typing
+
+```text
+/brag-taste brag about our search. Surprise me.
+```
+
+All of them use your project's real data by default. Add "with dummy data" (or "sample data on test.com") to any of them for sample data instead:
 
 ```text
 /brag brag about PR #42 with dummy data
@@ -29,6 +35,7 @@ Both use your project's real data by default. Add "with dummy data" (or "sample 
 - [Install](#install)
 - [Before you start](#before-you-start)
 - [The two videos](#the-two-videos)
+- [Or let it use its own taste](#or-let-it-use-its-own-taste)
 - [What you can say](#what-you-can-say)
 - [The look, and the agent's taste](#the-look-and-the-agents-taste)
 - [Sound](#sound)
@@ -47,10 +54,10 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and C
 
 ```bash
 git clone https://github.com/Am0stafa/brag-video.git ~/Developer/repos/brag-video
-mkdir -p ~/.claude/skills && cp -R ~/Developer/repos/brag-video/skills/brag ~/.claude/skills/brag
+mkdir -p ~/.claude/skills && cp -R ~/Developer/repos/brag-video/skills/brag ~/Developer/repos/brag-video/skills/brag-taste ~/.claude/skills/
 ```
 
-The first command downloads this repository; the second puts the skill where Claude Code looks for your personal skills. If you already have a skill at `~/.claude/skills/brag`, move it somewhere else first, or the copy lands inside it. To follow this repository instead of copying it, link it: `ln -s ~/Developer/repos/brag-video/skills/brag ~/.claude/skills/brag`.
+The first command downloads this repository; the second puts both skills where Claude Code looks for your personal skills. Keep them side by side: `brag-taste` uses the tools in `brag`. If you already have a skill at `~/.claude/skills/brag`, move it somewhere else first, or old and new files mix. To follow this repository instead of copying it, link both: `ln -s ~/Developer/repos/brag-video/skills/brag ~/Developer/repos/brag-video/skills/brag-taste ~/.claude/skills/`.
 
 ## Before you start
 
@@ -70,6 +77,23 @@ The first command downloads this repository; the second puts the skill where Cla
 **Everything is shown.** /brag lists every page, flow, setting and integration (or every behaviour the change adds), and the video shows all of it. Small related pages share a chapter; none is skipped.
 
 **One video.** /brag makes exactly one video per request and suggests other versions at the end, each with the sentence to say.
+
+## Or let it use its own taste
+
+/brag has a look and two set stories. `/brag-taste` has neither: the agent is the director, and it may change anything to make the best film it can about your product, your pull request or **one specific feature**. Only the typing stays: the same typed words, with the same key sound.
+
+| | /brag | /brag-taste |
+|---|---|---|
+| You say | "brag about this product", "brag about PR #42" | "use your taste", "surprise me", "do anything you want", or "brag about our search" (one feature) |
+| The story | set: chapters and a recap, or before and after | invented for this subject, or no story at all |
+| The look | the launch look, tuned to your product | anything: drawn, 3D, type alone, your data as a landscape |
+| The typing and its sound | the signature | the same signature |
+| What it shows | everything | what the film needs; it tells you what it left out |
+| Pick it when | you need a complete, dependable demo | you want to be surprised |
+
+It thinks of six different films, keeps the one that would make no sense for any other product, builds the most important frame first, and recuts its own first version before you see it. Besides the typing, four things never change: it runs in Docker, it claims only what is true or what you asked for, its words can be read and nothing flashes, and the file is checked and at the right loudness.
+
+You can also just say it to /brag ("/brag PR #42, use your taste"): it hands over.
 
 ## What you can say
 
@@ -127,7 +151,8 @@ All the tools live in one Docker image, `brag-tools:0.8.91-r4` (3.7 GB): Hyperfr
 
 - **Reading time, before the music.** Every statement must stay on screen about 0.3 s per word and 1.2 s after its last word. The same check prints each chapter's times, whether the video's length fits its ending, and any character your fonts can't draw.
 - **The layout check, summarized:** text that overlaps, overflows or hides under something.
-- **Frames that look the same in any order.** Hyperframes renders out of order in parallel; the engine and the tour kit draw every frame from the time alone, and the tests compare frames drawn forward, backward and shuffled.
+- **Frames that look the same in any order.** Hyperframes renders out of order in parallel; the engine and the tour kit draw every frame from the time alone, and the tests compare frames drawn forward, backward and shuffled. When /brag-taste builds a scene of its own, it draws the same moments forward and backward and compares the pictures.
+- **Nothing flashes too fast:** the finished file is checked against the limit of three flashes a second that protects people with photosensitive epilepsy. It follows WCAG, but it isn't a certified test.
 - **Frames and sound, measured:** a snapshot of every chapter's key moment, loudness and peaks on the final file, and a check that every typing hit is heard.
 
 ### Changes on 14-12-26
@@ -141,6 +166,12 @@ From a 3½-minute, 21-chapter product brag of a large attack surface manager, an
 - **New checks:** the video's length against its ending, and characters the fonts can't draw.
 - **Taste:** the style guide became menus the agent chooses from, with a style card in every plan.
 - **Real data by default:** the video shows the project's real data as it is; "with dummy data" switches to sample data. The privacy-terms file and the privacy scan are gone from the run (the scan stays available on request).
+
+### Changes on 16-12-26
+
+- **A second skill, `brag-taste`:** the agent's own idea, look and story for a pull request, a product or one feature, with nothing fixed but the typing and its sound. /brag hands over to it for a single feature, or when you say "use your taste".
+- **The typing is now a rule in both skills:** the same typed statements and the same deep key sound in every video, whatever else changes. The rhythm and the sound are exactly the ones from before.
+- **Checks for scenes that aren't the engine's:** `launch_events.cjs` now also times any text marked `data-read`, and no longer waits a minute and fails on a page without the engine; `frame_order.py` compares frames by pixels, which catches a canvas or 3D scene that renders differently out of order (`hyperframes check` passes it); `flash_check.py` catches flashing that could trigger a seizure. The first film made with `brag-taste` passed every older check with five red flashes a second.
 
 ### Changes on 01-10-26
 
@@ -174,6 +205,7 @@ The second line deletes the version you installed from this repository, so copy 
 | Path | What it is |
 |---|---|
 | `skills/brag/SKILL.md` | The skill: the two videos, the few hard rules, and a fast run in five steps |
+| `skills/brag-taste/SKILL.md` | The open-ended skill: the agent directs, with the tools in `skills/brag/` |
 | `skills/brag/references/` | What the agent reads, per step: `setup.md` (Docker), `product.md` and `pr.md` (the two paths), `style.md` (the taste guide and its menus), `build.md` (the kit and the engine), `sound.md`, `deliver.md` |
 | `skills/brag/assets/launch/` | The engine (`launch-text.js`, `launch-motion.js`, `launch-ui.js`, `launch.css`), the tour kit (`launch-tour.js`, `tour.css`) and the two starters (`tour.html`, `compare.html`) |
 | `skills/brag/assets/music/`, `assets/sfx/` | Bundled music (with cue files) and sound effects |
@@ -184,7 +216,7 @@ The second line deletes the version you installed from this repository, so copy 
 
 ## Tests
 
-Six compositions, including both starters, checked with `hyperframes lint`, with `hyperframes check` at every tween boundary (no errors and no warnings), for reading time, and for frame order (drawn forward, backward and shuffled, and compared). From the repository root:
+Seven compositions, including both starters and one with scenes of its own, checked with `hyperframes lint`, with `hyperframes check` at every tween boundary (no errors and no warnings), for reading time, and for frame order (drawn forward, backward and shuffled, and compared). An eighth page is broken on purpose, and the tests pass only if the checks catch it. From the repository root:
 
 ```bash
 docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
@@ -217,4 +249,4 @@ It prints one line per check and ends with `all tests passed`. [`tests/README.md
 - **Sound effects** in `skills/brag/assets/sfx/` are CC0, from Kenney.nl and OpenGameArt.
 - **Fonts** are downloaded from Google Fonts when a video needs them (OFL or Apache licensed); none are stored here.
 
-This guide describes the skill as of 14-12-26: Hyperframes 0.8.91 in the image `brag-tools:0.8.91-r4`.
+This guide describes the skills as of 16-12-26: Hyperframes 0.8.91 in the image `brag-tools:0.8.91-r4`.

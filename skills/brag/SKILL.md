@@ -1,6 +1,6 @@
 ---
 name: brag
-description: Brag about a product or a pull request with one polished video, made from the project's own code, copy and look and rendered entirely inside Docker. Two paths. Product brag ("brag about this app", "brag about our product", "/brag this project") makes a full product demo that shows every feature, as long as it needs. PR brag ("brag about PR #42", a pull request link, "brag about this branch / these commits / the change I made") makes a before-and-after video of what the change did. Use whenever someone says "/brag", "brag about", "show off this product", "show off this PR", or shares a PR link and wants a video about it, even if they never say "brag". Everything comes from plain words (tone, format, voice over, music); there are no flags.
+description: Brag about a product or a pull request with one polished video, made from the project's own code, copy and look and rendered entirely inside Docker. Two paths. Product brag ("brag about this app", "brag about our product", "/brag this project") makes a full product demo that shows every feature, as long as it needs. PR brag ("brag about PR #42", a pull request link, "brag about this branch / these commits / the change I made") makes a before-and-after video of what the change did. Use whenever someone says "/brag", "brag about", "show off this product", "show off this PR", or shares a PR link and wants a video about it, even if they never say "brag". For a single feature, or when the user wants your own taste ("use your taste", "surprise me", "do anything you want"), use brag-taste instead. Everything comes from plain words (tone, format, voice over, music); there are no flags.
 ---
 
 # /brag
@@ -20,12 +20,15 @@ You built it. Now show it off: one finished video, made from the project's own c
 
 Pick the path from the prompt. A PR link, "PR", a branch or commits means the PR brag; anything about the product as a whole means the product brag. Make exactly one video per request; suggest other versions at the end instead of making them.
 
+Two requests belong to the sibling skill, **brag-taste**, which has no fixed story or look: one named feature ("brag about our search"), and any subject when the user hands you the choices ("use your taste", "surprise me", "do anything you want"). Invoke it, or read `../brag-taste/SKILL.md`, and follow it instead of this file.
+
 ## Your taste, inside a few rules
 
 The style guide ([references/style.md](references/style.md)) is a guide, not a recipe. It says what this user likes (typed statements with one lit word in the brand colour, a deep key sound on the typing, music under everything, the product rebuilt in its own theme inside its frame, title cards over the veiled product, camera push-ins, a recap and an end card) and gives menus of looks, backdrops, transitions, camera energy, music and sound. Choose with taste for this product, write your choices as a short **style card** in the plan, and keep them consistent through the video. Surprise is welcome where it serves the product; generic motion graphics and stock SaaS lines are not.
 
 The few rules that are not taste:
 
+0. **The typing and its sound stay as they are.** This user's signature, in every video: statements typed by `LaunchText.statement` with its own rhythm and one lit word, and the deep key from `typing_track.py` on every typed piece, with the music dipping under it. Never a fade, another rhythm or another sound in its place. Only the prompt can switch it off ("no typing sound").
 1. **Docker only.** Every tool runs in the `brag-tools:0.8.91-r4` image. On the host: `docker`, `git`, `gh`, `curl` (download only), `open`, file tools (`ls`, `cp`, `mv`, `mkdir`, `cat`, `head`, `grep`, `sed`, `find`, `wc`, `jq`) and your own Read/Write/Edit tools. Never `python3`, `node`, `npx`, `npm`, `perl` or any script on the host, not even for a one-line text edit: use Edit, `sed`, or the container. ([references/setup.md](references/setup.md))
 2. **True or requested.** Every name, number and capability on screen comes from the code, the docs, the change or the user's request. **Real data by default**: the customers, hosts, counts and records the project's docs, screenshots, fixtures, seed files or a local instance show, as they are. These videos are the user's own; they decide what to share. Sample data only when the prompt asks for it ("with dummy data", "demo data", "sample data on test.com"), and then the "Sample data" label goes on.
 3. **Everything is covered.** Every feature (product) or every changed place (PR) is on screen and readable. Short on time means more per scene, never less.

@@ -10,7 +10,8 @@ here fits, use your judgement and say what you chose in the delivery message.
   word in token-sized pieces, then whole words 4–5 frames apart, no fades), the block gliding to
   stay centred, **one lit word** typed letter by letter and flickering through a few colours before
   it settles on the brand colour.
-- **A deep "key" sound on every typed piece**, and **music** under the whole video.
+- **A deep "key" sound on every typed piece**, and **music** under the whole video. The typing and its
+  sound are a rule (SKILL.md, rule 0); everything else here is yours to vary.
 - **The product rebuilt in its own look**, in its context (a browser for a web app, a window for a
   desktop app, a phone for a mobile one), floating over the backdrop, with the camera pushing in on
   what matters and pulling back.
