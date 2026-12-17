@@ -24,6 +24,7 @@ A static family keeps one file and one rule per weight.
 import argparse
 import os
 import re
+import urllib.error
 import urllib.request
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -80,7 +81,14 @@ def main():
         # Google lists a variable font once per requested weight, every time with the same file:
         # group the blocks by file, and give each file one rule covering all its weights
         groups = {}
-        for f in faces(get(css_url(family, weights or "400")).decode("utf-8"), keep):
+        try:
+            css = get(css_url(family, weights or "400")).decode("utf-8")
+        except urllib.error.HTTPError:
+            raise SystemExit(f"Google Fonts has no \"{family}\" at {weights or '400'}: check the name and its weights on fonts.google.com "
+                             "(a range such as 400..700 only works for a variable font)")
+        except urllib.error.URLError as e:
+            raise SystemExit(f"could not reach Google Fonts ({e.reason}): try again")
+        for f in faces(css, keep):
             groups.setdefault((f["style"], f["subset"], f["url"]), []).append(f)
         variable = set()
         for (style, subset, url), fs in groups.items():

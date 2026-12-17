@@ -6,13 +6,13 @@
  *
  * 1. prints the reading-time table: every statement's start, when its last word lands, when it
  *    goes, and whether a viewer can read it (about 0.3 s a word counted from the first word, and
- *    at least 1.2 s after the last word lands; SKILL.md, rule 4). Run it as soon as
+ *    at least 1.2 s after the last word lands; SKILL.md, "Four things hold"). Run it as soon as
  *    the statements are built, and fix every SHORT row before composing the music: moving a
  *    statement moves the music's sections too.
  * 2. with an output file, writes every typed chunk, transition, click, tap and UI key as {t, kind},
  *    the statements' rows and the composition's duration, for typing_track.py and sfx_tags.py.
  *
- * A composition that doesn't use the engine (brag-taste) marks each piece of text a viewer has to
+ * Text that isn't typed by the engine is marked: each piece a viewer has to
  * read with data-read, on the element that holds the whole piece:
  *
  *   <h1 data-read>It writes the <span>music</span> last.</h1>
@@ -33,6 +33,7 @@
  */
 "use strict";
 const fs = require("fs");
+const http = require("http");
 const path = require("path");
 const { execSync } = require("child_process");
 
@@ -60,7 +61,7 @@ function printTiming(rows) {
     console.log("reading time: no statements");
     return 0;
   }
-  console.log("reading time: 0.3 s a word from the first word, and 1.2 s after the last word lands (SKILL.md, rule 4)");
+  console.log("reading time: 0.3 s a word from the first word, and 1.2 s after the last word lands");
   console.log(`  ${pad("#", 3, true)}  ${pad("start", 7, true)} ${pad("last word", 9, true)} ${pad("gone", 7, true)} ` +
     `${pad("words", 5, true)} ${pad("shown", 6, true)} ${pad("after", 6, true)} ${pad("needs", 6, true)}  ${pad("result", 16)} statement`);
   let short = 0;
@@ -145,24 +146,43 @@ function readMarked(step) {
   return rows.sort((a, b) => a.at - b.at).map((r, i) => Object.assign({ n: i + 1 }, r));
 }
 
+// over http, as the renderer does: a page opened as a file can't fetch its own data
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2", ".wasm": "application/wasm" };
+function serve(dir) {
+  return new Promise((done) => {
+    const server = http.createServer((req, res) => {
+      const file = path.join(dir, path.normalize(decodeURIComponent(req.url.split("?")[0])));
+      fs.readFile(file.startsWith(dir) ? file : "", (err, body) => {
+        res.writeHead(err ? 404 : 200, { "content-type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream" });
+        res.end(err ? "" : body);
+      });
+    }).listen(0, "127.0.0.1", () => done(server));
+  });
+}
+
 (async () => {
   const src = fs.readFileSync(html, "utf8");
+  const server = await serve(path.dirname(path.resolve(html)));
   const width = +((src.match(/data-width="(\d+)"/) || [])[1] || 1920);
   const height = +((src.match(/data-height="(\d+)"/) || [])[1] || 1080);
   const browser = await puppeteer.launch({
     executablePath: process.env.PRODUCER_HEADLESS_SHELL_PATH,
-    args: ["--no-sandbox", "--allow-file-access-from-files"],
+    args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader",
+      "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
   });
   const page = await browser.newPage();
   const notes = [];
   page.on("pageerror", (e) => notes.push("script error: " + e.message));
   // Puppeteer 25 reports console.warn as "warn" (older versions said "warning"): accept both
-  page.on("console", (m) => { const k = m.type(); if (k === "warn" || k === "warning" || k === "error") notes.push((k === "error" ? "error" : "warning") + ": " + m.text()); });
+  // what Chrome says about having no graphics card is not about the composition
+  const chatter = /GL Driver Message|GroupMarkerNotSet|GPU stall/;
+  page.on("console", (m) => { const k = m.type(); if ((k === "warn" || k === "warning" || k === "error") && !chatter.test(m.text())) notes.push((k === "error" ? "error" : "warning") + ": " + m.text()); });
   await page.setViewport({ width, height });
   // The Hyperframes runtime provides window.__timelines; this plain page has no runtime, so
   // provide the registry, or a composition that writes window.__timelines["main"] throws.
   await page.evaluateOnNewDocument(() => { window.__timelines = window.__timelines || {}; });
-  await page.goto("file://" + path.resolve(html), { waitUntil: "load", timeout: 60000 });
+  await page.goto(`http://127.0.0.1:${server.address().port}/${encodeURIComponent(path.basename(html))}`, { waitUntil: "load", timeout: 60000 });
   try {
     await page.waitForFunction(() => window.__timelines && Object.keys(window.__timelines).length > 0,
       { timeout: 60000 });
@@ -219,6 +239,7 @@ function readMarked(step) {
   });
   data.read = await page.evaluate(readMarked, 0.1);
   await browser.close();
+  server.close();
   let short = 0;
   if (data.engine || !data.read.length) short += printTiming(data.statements);
   if (data.read.length) {

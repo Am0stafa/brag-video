@@ -1,8 +1,8 @@
 <!doctype html>
-<!-- The product path's starter (references/build.md): a product tour built with launch-tour.js.
+<!-- The house look's tour of a whole product (references/house.md), built with launch-tour.js.
      Orbit is a fictional task tracker; every name and number here is made up.
 
-     Copy this file to composition/index.html, then replace the app with the real product: its
+     `brag.sh new <folder> tour` copies this file. Replace the app with the real product: its
      tokens on .tk-app, its sidebar, its pages, its words. Keep the shape:
        1. one world: a single backdrop under every scene;
        2. the hook, condensing into the product's bare logo, which opens into the product in a browser;
@@ -23,7 +23,8 @@
     <script src="assets/launch/launch-ui.js"></script>
     <script src="assets/launch/launch-tour.js"></script>
     <style>
-      @font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: block; src: url('assets/fonts/geist-600-normal-latin.woff2') format('woff2'); }
+      /* fonts:begin */
+      /* fonts:end */
       :root { --lt-font: "Geist", sans-serif; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0f14; }
@@ -59,6 +60,8 @@
         <div id="sRecap" class="lt-stage"><div id="recap" class="lu-recap" style="left: 535px; top: 520px; width: 850px"></div></div>
         <div id="sEnd" class="lt-stage"></div>
       </div>
+      <!-- sound:begin -->
+      <!-- sound:end -->
     </div>
     <script>
       window.__timelines = window.__timelines || {};

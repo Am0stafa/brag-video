@@ -1,6 +1,6 @@
 /* launch-text.js: the text engine of /brag's default "launch" style.
  *
- * Measured frame by frame from a modern AI launch film (see references/style.md):
+ * Measured frame by frame from a modern AI launch film (references/house.md):
  *   - text streams in like a model's output: the first word arrives in token-sized pieces
  *     ("Po", "wer", "ed"), then whole words land 4, 4, 5 frames apart (no fade, no blur);
  *   - the text block glides to stay centred as it grows (exponential ease-out, tau 0.2 s);
@@ -704,7 +704,7 @@
    *   y          vertical offset of the block centre in px (default 0)
    *   count      [n, total]: a small feature counter ("03 / 17") centred above the statement, the
    *              number in the accent, for a feature tour where each feature has its own title
-   *              (style.md); it arrives with the first word and
+   *              (references/house.md); it arrives with the first word and
    *              leaves with the statement
    */
   function statement(tl, stage, opts) {
@@ -1191,7 +1191,7 @@
   var READ_AFTER = 1.2;   // seconds after the last word lands (the style's 1.2–1.8 s hold)
   /**
    * timing() -> one row per statement, in time order, checked against the reading rules
-   * (SKILL.md, rule 4): about 0.3 s a word counted from the first word, and at
+   * (SKILL.md, "Four things hold"): about 0.3 s a word counted from the first word, and at
    * least 1.2 s after the last word lands. A statement is read until the first of: its exit, the
    * next statement on its stage, and a transition that takes its stage away (LaunchMotion). A row
    * is {n, stage, at, last, gone, words, shown, after, need, short, ok, exit, text}; `short` is how
@@ -1280,7 +1280,7 @@
 
   /**
    * endcard(tl, stage, {at, name, tagline, cta, url, note, hold, y}) -> {at, end, glyph, markAt}:
-   * the close of the reference product films (style.md). The logo
+   * the close of the reference product films (references/house.md). The logo
    * comes into focus with its glow, large, above the centre; the product's name types in under
    * it word by word with the key sound; then the tagline, the call to action (a pill in the
    * brand colour) beside the site, and a small note come into focus one after another, 0.3 s

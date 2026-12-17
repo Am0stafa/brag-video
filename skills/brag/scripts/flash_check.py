@@ -29,19 +29,19 @@ import sys
 
 import numpy as np
 
-W, H = 96, 54
-WW, WH = W // 3, H // 3          # the window: 10 degrees of view, a third of the frame each way
 STEP = 4                         # how far the window slides, in cells
 LIMIT = 3
 
 
 def frames(video):
     st = json.loads(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                                    "stream=r_frame_rate,color_space,height", "-of", "json", video],
+                                    "stream=r_frame_rate,color_space,width,height", "-of", "json", video],
                                    capture_output=True, text=True, check=True).stdout)["streams"][0]
     num, den = (int(x) for x in st["r_frame_rate"].split("/"))
     matrix = "bt601" if st.get("color_space") in ("smpte170m", "bt470bg") or (
         st.get("color_space") != "bt709" and st.get("height", 0) < 720) else "bt709"
+    tall = st["height"] > st["width"]
+    W, H = (54, 96) if tall else (54, 54) if st["height"] == st["width"] else (96, 54)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf",
                           f"scale={W}:{H}:flags=area:in_color_matrix={matrix},format=rgb24",
                           "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
@@ -69,7 +69,8 @@ def swings(value, least, allowed):
 
 def flashes(out, fps):
     """Per frame, the most flashes that any window sees in the second ending there, and which window."""
-    near, n = max(1, round(0.1 * fps)), len(out)
+    near, n, H, W = max(1, round(0.1 * fps)), len(out), out.shape[1], out.shape[2]
+    WW, WH = W // 3, H // 3      # the window: 10 degrees of view, a third of the frame each way
     worst, place = np.zeros(n), np.zeros((n, 2), np.int32)
     area = WW * WH
     cover = {}
@@ -85,7 +86,7 @@ def flashes(out, fps):
             for s in (1, -1):
                 t = cover[s]
                 part = (t[:, y + WH, x + WW] - t[:, y, x + WW] - t[:, y + WH, x] + t[:, y, x]) / area
-                state[(part >= 0.25) & (out_any(out, s, y, x))] = s
+                state[(part >= 0.25) & (out[:, y:y + WH, x:x + WW] == s).any(axis=(1, 2))] = s
             times, last = [], 0
             for f in np.nonzero(state)[0]:
                 if state[f] != last:
@@ -99,16 +100,11 @@ def flashes(out, fps):
     return worst, place
 
 
-def out_any(out, s, y, x):
-    return (out[:, y:y + WH, x:x + WW] == s).any(axis=(1, 2))
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("video")
-    a = ap.parse_args()
-    rgb, fps = frames(a.video)
-
+def report(rgb, fps):
+    """rgb: frames x cells high x cells wide x 3, in linear light. Returns (a line for each stretch over the
+    limit, the most flashes in any second). studio.py calls this on the frames it has already drawn."""
+    H, W = rgb.shape[1], rgb.shape[2]
+    WW, WH = W // 3, H // 3
     lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     total = rgb.sum(3)
     red = np.clip(rgb[..., 0] - rgb[..., 1] - rgb[..., 2], 0, None) * 320
@@ -117,10 +113,9 @@ def main():
     general = flashes(swings(lum, 0.1, lambda at, f: np.minimum(lum[at, ys, xs], lum[f]) < 0.8), fps)
     reds = flashes(swings(red, 20, lambda at, f: is_red[at, ys, xs] | is_red[f]), fps)
 
-    over = 0
+    lines = []
     for name, (worst, place) in (("general", general), ("red", reds)):
         bad = np.nonzero(worst > LIMIT)[0]
-        over += len(bad)
         groups = []
         for f in bad:
             if groups and f - groups[-1][1] <= fps:
@@ -129,10 +124,20 @@ def main():
                 groups.append([f, f])
         for f0, f1 in groups:
             x, y = place[f0 + int(worst[f0:f1 + 1].argmax())]
-            print(f"FLASHES {name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
-                  f"(limit {LIMIT}), worst in the part from {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down")
-    print(f"flashes: at most {max(general[0].max(), reds[0].max()):g} in any second (limit {LIMIT}): {'too many' if over else 'ok'}")
-    sys.exit(1 if over else 0)
+            lines.append(f"{name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
+                         f"(limit {LIMIT}), worst in the part from {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down")
+    return lines, max(general[0].max(), reds[0].max())
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("video")
+    a = ap.parse_args()
+    lines, worst = report(*frames(a.video))
+    for ln in lines:
+        print("FLASHES " + ln)
+    print(f"flashes: at most {worst:g} in any second (limit {LIMIT}): {'too many' if lines else 'ok'}")
+    sys.exit(1 if lines else 0)
 
 
 if __name__ == "__main__":
