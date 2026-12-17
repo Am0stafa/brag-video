@@ -1,128 +1,88 @@
 # /brag
 
-**Brag about your product or your pull request. /brag reads the project, plans the story, and makes one finished video.**
+**Tell it what you're proud of. It directs the film.**
 
-Every tool runs inside Docker, so nothing is installed on your Mac. There are no flags: you say what you want in normal words. It works for any product with a codebase: a shop, a dashboard, a developer tool, an attack surface manager. The words, colours, logo and motion all come from the project in front of it.
-
-/brag and /brag-taste are Claude Code skills. This repository holds an improved version of [latent-spaces/brag](https://github.com/latent-spaces/brag), running Hyperframes 0.8.91 in the Docker image `brag-tools:0.8.91-r4`.
-
-**Brag about a product:** a full demo that shows every feature, as long as it needs
+/brag is a Claude Code skill. Point it at a product, a pull request, one feature, a command-line tool or just a link to a repository, and the agent makes one finished film about it: it finds the idea, writes the words, draws the pictures, composes the music and renders the file. Every film has the same signature, words typed onto the screen with a deep key sound under each one. Everything else is the agent's call, from what the film shows to how it looks, moves, sounds and ends.
 
 ```text
 /brag brag about this product
-```
-
-**Brag about a pull request:** the problem, the old way, the switch, the new way
-
-```text
 /brag brag about https://github.com/org/repo/pull/42
+/brag brag about our search, and make it funny
+/brag brag about https://github.com/gmilano/fast-grep-rust
 ```
 
-**Let the agent use its own taste:** one feature, a pull request or the whole product, with nothing fixed but the typing
+Every tool runs inside Docker, so nothing is installed on your Mac. There are no flags: say what you want in normal words.
 
-```text
-/brag-taste brag about our search. Surprise me.
-```
+![Frames from three films. Top: a TODO lost in Linux, found by holding punched cards up to the light. Middle: the same tool hunting for dragons in Go's source code. Bottom: a pull request told as burning nitrate film and the safety film that replaces it.](docs/films.jpg)
 
-All of them use your project's real data by default. Add "with dummy data" (or "sample data on test.com") to any of them for sample data instead:
+*Three test films, each made by a fresh agent from one sentence. The first two are the fourth line above, asked twice: every hole in every card was read out of the index the tool really built. The third is "brag about" a pull request of 15,000 lines.*
 
-```text
-/brag brag about PR #42 with dummy data
-```
+This repository holds an improved version of [latent-spaces/brag](https://github.com/latent-spaces/brag), running Hyperframes 0.8.91 in the Docker image `brag-tools:0.8.91-r4`.
 
 ## Contents
 
 - [Install](#install)
 - [Before you start](#before-you-start)
-- [The two videos](#the-two-videos)
-- [Or let it use its own taste](#or-let-it-use-its-own-taste)
+- [What the agent is told](#what-the-agent-is-told)
 - [What you can say](#what-you-can-say)
-- [The look, and the agent's taste](#the-look-and-the-agents-taste)
-- [Sound](#sound)
-- [Honest by default. Your words win.](#honest-by-default-your-words-win)
 - [What you get](#what-you-get)
-- [Changing a video](#changing-a-video)
-- [Behind the scenes](#behind-the-scenes)
+- [How it got fast](#how-it-got-fast)
+- [How it checks its own work](#how-it-checks-its-own-work)
+- [Using the tools yourself](#using-the-tools-yourself)
 - [What's in this repository](#whats-in-this-repository)
 - [Tests](#tests)
-- [Words used here](#words-used-here)
+- [Changes](#changes)
 - [Credits and licence](#credits-and-licence)
 
 ## Install
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) and Claude Code. `git` and the GitHub CLI `gh` are used for videos about pull requests.
-
 ```bash
 git clone https://github.com/Am0stafa/brag-video.git ~/Developer/repos/brag-video
-mkdir -p ~/.claude/skills && cp -R ~/Developer/repos/brag-video/skills/brag ~/Developer/repos/brag-video/skills/brag-taste ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -R ~/Developer/repos/brag-video/skills/brag ~/.claude/skills/
 ```
 
-The first command downloads this repository; the second puts both skills where Claude Code looks for your personal skills. Keep them side by side: `brag-taste` uses the tools in `brag`. If you already have a skill at `~/.claude/skills/brag`, move it somewhere else first, or old and new files mix. To follow this repository instead of copying it, link both: `ln -s ~/Developer/repos/brag-video/skills/brag ~/Developer/repos/brag-video/skills/brag-taste ~/.claude/skills/`.
+The first command downloads this repository; the second puts the skill where Claude Code looks for your personal skills. If you already have a `~/.claude/skills/brag`, move it somewhere else first, or old and new files mix. If you installed `brag-taste` from an earlier version, remove it: this skill does its job now. To follow this repository instead of copying it, link it: `ln -s ~/Developer/repos/brag-video/skills/brag ~/.claude/skills/`.
 
 ## Before you start
 
-1. **Open Docker Desktop.** /brag runs every tool inside Docker. If Docker is off, /brag stops and asks you to start it. That is the only question it will ask you.
-2. **The first run builds the tools image** (about 1.3 GB to download, 5–15 minutes). /brag starts that build first and reads your project while it runs. Later runs start at once.
-3. **Open Claude Code in your project.** /brag reads the folder you are in. For a pull request, it can also read a PR from another repository by its link.
+1. **Open Docker Desktop.** If Docker is off, /brag stops and asks you to start it. That is the only question it will ask you.
+2. **The first run builds the tools image** (about 1.3 GB to download, 5–15 minutes). The agent reads your project while it builds. Later runs start at once.
+3. **Open Claude Code in your project**, or give it a link to a repository or a pull request.
 
-## The two videos
+## What the agent is told
 
-| | Brag about a product | Brag about a pull request |
-|---|---|---|
-| You say | "brag about this product", "brag about our app" | "brag about PR #42", a PR link, "brag about this branch", "brag about the change I just made" |
-| It shows | every feature, in use, in the order a user meets them | what the change did, before and after, in every place it touched |
-| The story | a hook → your logo opens into the product → one titled chapter per feature → a recap of every feature → the end card | the problem → the old screen and its friction → the change named → the same frame sweeping from before to after → the new way in use → what got better → the close with `#42 · in review` |
-| How long | as long as covering every feature takes: a 20-page product runs about 3–4 minutes | as long as covering every changed place takes: usually 25–70 seconds |
+The skill is a brief, not a recipe. [`SKILL.md`](skills/brag/SKILL.md) says what should come out, four things that hold, what the agent can choose from, and what you are tired of seeing. The rest is left to it.
 
-**Everything is shown.** /brag lists every page, flow, setting and integration (or every behaviour the change adds), and the video shows all of it. Small related pages share a chapter; none is skipped.
+**What should come out:** a film a stranger understands, where the thing you're proud of is seen happening instead of being claimed, that could only be about your subject, with no second to spare.
 
-**One video.** /brag makes exactly one video per request and suggests other versions at the end, each with the sentence to say.
+**Four things hold, in every film:**
 
-## Or let it use its own taste
+1. **The typing.** The first word arrives in pieces, then word by word, with one lit word that flickers until it settles, and the deep key on every piece. The rhythm and the sound never change.
+2. **It's real.** Names, numbers and data come from your code, your docs, the change, or a run of the thing itself. For a tool, the agent builds and runs it in a container and films what it really printed. Say "with dummy data" if you want sample data instead.
+3. **People can read it, and nobody gets hurt.** Every statement stays up long enough, and nothing flashes fast enough to trigger a seizure.
+4. **Docker only.**
 
-/brag has a look and two set stories. `/brag-taste` has neither: the agent is the director, and it may change anything to make the best film it can about your product, your pull request or **one specific feature**. Only the typing stays: the same typed words, with the same key sound.
+**The options it picks from:** ten kinds of film (a race, one real run, a before-and-after switch, a pull-back, a dive through the machine, a case with exhibits, an object, a tour of everything, a title sequence, a joke), where the words can live, worlds to take the look from, ways of moving, kinds of sound, and lengths. It can also ignore them all.
 
-| | /brag | /brag-taste |
-|---|---|---|
-| You say | "brag about this product", "brag about PR #42" | "use your taste", "surprise me", "do anything you want", or "brag about our search" (one feature) |
-| The story | set: chapters and a recap, or before and after | invented for this subject, or no story at all |
-| The look | the launch look, tuned to your product | anything: drawn, 3D, type alone, your data as a landscape |
-| The typing and its sound | the signature | the same signature |
-| What it shows | everything | what the film needs; it tells you what it left out |
-| Pick it when | you need a complete, dependable demo | you want to be surprised |
-
-It thinks of six different films, keeps the one that would make no sense for any other product, builds the most important frame first, and recuts its own first version before you see it. Besides the typing, four things never change: it runs in Docker, it claims only what is true or what you asked for, its words can be read and nothing flashes, and the file is checked and at the right loudness.
-
-You can also just say it to /brag ("/brag PR #42, use your taste"): it hands over.
+**What it avoids:** the things every generated video has, such as a glow on a dark ground, an app floating in a tilted window, three cards with icons, "Introducing", and a whoosh on every cut.
 
 ## What you can say
 
 | Say | It changes |
 |---|---|
-| "like an Apple keynote", "cinematic", "playful", "for the sprint review" | the flavour: calmer or punchier camera, the music's style, the energy of the typing |
-| "dark", "light", "in our brand colours" | the theme (by default, your app's own) |
-| "with a voice over", "narrate it", "a British male voice" | a narrator (by default, music and sound carry it) |
+| nothing more | everything is the agent's choice |
+| "funny", "like an Apple keynote", "cinematic", "for the sprint review" | the tone |
+| "show every feature", "a full demo" | a tour, chapter by chapter, for as long as it takes |
+| "before and after" | the same frame, before and after the change |
+| "the usual look" | the house look: statements on a living backdrop, the product rebuilt in its frame, the logo opening into it |
+| "dark", "light", "in our brand colours" | the theme |
+| "with a voice over", "a British male voice" | a narrator |
 | "no music", "calm music", "no typing sound" | the sound |
-| "vertical for Reels", "square" | the format (by default 1920×1080) |
-| "with dummy data", "demo data", "sample data on test.com" | the data on screen (by default, your project's real data, as it is) |
-| "show the settings page", "mention Jira", "1,200 orders today" | goes in exactly as you asked |
+| "vertical for Reels", "square", "20 seconds" | the format and length |
+| "with dummy data", "sample data on test.com" | sample data instead of your real data |
+| "mention Jira", "1,200 orders today" | goes in exactly as you said |
 
-## The look, and the agent's taste
-
-The default look is a modern product film: big statements typed onto a slowly moving background drawn from your app's colours, one word lit in your brand colour, a deep "key" sound on every typed word, and music under everything. Your logo stands bare and comes into focus with a glow, then opens into your product, rebuilt from its own code in its own theme, inside a browser, window, laptop or phone. Each feature gets a title card over the dimmed product, then the product does the thing while the camera pushes in. It closes on every feature as a tile, then your logo and name.
-
-That is a guide, not a recipe. The skill gives the agent menus (backdrops, themes, camera energy, transitions, music styles, sound palettes, title-card treatments) and asks it to choose with taste for your product, write its choices as a short style card in the plan, and stay consistent. It tells you what it chose, so you can change any of it in one sentence.
-
-## Sound
-
-- **Music** composed for each video, to its exact timing: a quiet hook, the drop when the product appears, a breakdown under a quiet chapter, a lift for the recap, a resolve on the end card. Four styles: `pulse` (electronic, the default), `cinematic`, `warm` and `minimal` (under a voice).
-- **The typing sound:** a deep key on every typed word, with the music dipping a little under each hit so it cuts through.
-- **Sound effects** on real actions: clicks, key taps in typed fields, soft impacts on reveals.
-- **The final file** sits at −14 LUFS, the level most platforms use, with the typing checked to be audible.
-
-## Honest by default. Your words win.
-
-Every name, number and feature on screen comes from your code, your docs, the change, or your request. **Real data by default:** the customers, hosts, counts and records your docs, screenshots, fixtures or a local instance show go on screen as they are, because the video is yours and you decide what to share. Say "with dummy data" (or "demo data", "sample data on test.com") and /brag uses sample data instead, with a "Sample data" label. For a pull request, it only claims what the change does, and an open PR closes with "in review". If you ask for something the code doesn't have, it goes in as you asked: the honesty rule stops the agent from overselling, never you.
+What you ask for beats every choice of the agent's. To change a film, just say so ("make the music calmer", "cut the middle"): the old version is kept in `versions/`.
 
 ## What you get
 
@@ -130,123 +90,120 @@ In `brag-output/` in your project (kept out of Git with a local exclude line):
 
 | File | What it is |
 |---|---|
-| `brag.mp4` | the video, with the poster as its first frame, at −14 LUFS |
+| `brag.mp4` | the film, with the poster as its first frame, at −14 LUFS |
 | `brag.jpg` | the poster |
-| `brag-plan.md` | the coverage list, the style card, the sample data, the claims with their sources, the storyboard |
-| `share-copy.txt` | a caption to post with it |
+| `brag-share.mp4` | a lighter copy, only when the film is over 50 MB |
+| `brag-plan.md` | the facts and where each came from, the ideas, the one it chose, the shots |
 | `credits.md` | the licences of anything that isn't original |
-| `composition/` | the editable source of the video |
+| `composition/`, `tools/` | the film's source: edit it and render again |
+| `b` | the film's own command (below) |
 
-At the end, the agent tells you what it made, what it claims, the choices it made on its own, and 3–5 ideas for another version.
+The agent ends with what the film claims, what it left out, a line to post with it, and two or three films it didn't make, each with the sentence that gets it.
 
-## Changing a video
+## How it got fast
 
-Say what to change: "make the music calmer", "give the graph its own chapter", "make it vertical". /brag keeps the folder, moves the current video into `versions/v1/`, and makes the new one.
+Measured on an M1 Max, on the same 40-second film in which every pixel moves (a product tour is about twice as quick):
 
-## Behind the scenes
+| | Before | Now |
+|---|---|---|
+| See the whole film and measure it | 66 s: a draft render, a sheet, a flash check | 26 s: `look`, every frame |
+| See one frame at full size | 4 s | 1 to 2 s |
+| Compose its music | 13 s | 7 s |
+| From a finished page to a finished file | 211 s over seven commands | 78 s: `film` |
+| What the agent reads | 76 KB in nine guides | 41 KB in five files |
 
-All the tools live in one Docker image, `brag-tools:0.8.91-r4` (3.7 GB): Hyperframes (which turns a web page into video), Chrome, FFmpeg, Python for the music and sound scripts, and the Kokoro voice.
+- **It never renders to look.** `look` draws the film small in eight browsers at once, the way the renderer does, and skips the encoding.
+- **Nothing is encoded twice.** The finishing step used to re-encode the whole film to change one frame.
+- **All the cores work.** The renderer used four of them by itself.
 
-### How /brag checks its own work
+A film takes the agent 30 to 45 minutes from your sentence to the file. Most of that is thinking: in the quickest test run (a vertical 22-second film), the commands took 6 of the 31 minutes.
 
-- **Reading time, before the music.** Every statement must stay on screen about 0.3 s per word and 1.2 s after its last word. The same check prints each chapter's times, whether the video's length fits its ending, and any character your fonts can't draw.
-- **The layout check, summarized:** text that overlaps, overflows or hides under something.
-- **Frames that look the same in any order.** Hyperframes renders out of order in parallel; the engine and the tour kit draw every frame from the time alone, and the tests compare frames drawn forward, backward and shuffled. When /brag-taste builds a scene of its own, it draws the same moments forward and backward and compares the pictures.
-- **Nothing flashes too fast:** the finished file is checked against the limit of three flashes a second that protects people with photosensitive epilepsy. It follows WCAG, but it isn't a certified test.
-- **Frames and sound, measured:** a snapshot of every chapter's key moment, loudness and peaks on the final file, and a check that every typing hit is heard.
+## How it checks its own work
 
-### Changes on 14-12-26
+- **It looks at the film, all of it, before rendering.** `b look` draws every frame at half size, puts one a second on a sheet and the biggest changes on another, and measures: can each statement be read, do words run out of the frame, does anything flash more than three times a second, where does nothing move, does any frame fail to draw, and do frames come out the same in any order (the renderer draws them out of order, in parallel).
+- **It judges the sound it can't hear.** `b sound` mixes everything and says how loud each section is, which effect drowns the rest, which one nobody will hear, and whether the keys stand out.
+- **It stops before a bad render.** `b film` won't render a statement nobody can read, a page that throws an error, or one with faults in its layout, contrast or files.
+- **It measures the finished file:** loudness, peaks, and flashes on every frame. Nobody listens to it, so play it once before you post it.
 
-From a 3½-minute, 21-chapter product brag of a large attack surface manager, and what that run cost:
+The flash check follows WCAG 2.3.1 (three flashes a second, general and red). It is an approximation, not a certified test.
 
-- **Two videos instead of three, and no short version.** A product brag shows every feature for as long as it takes; a PR brag shows the change before and after. The feature brag and the before-and-after merged into the PR brag.
-- **Faster, cheaper runs.** The guides the agent reads went from eleven files (about 200 KB) to seven (about 60 KB), read per path. The image starts building first, while the agent reads.
-- **A tour kit** (`launch-tour.js`, `tour.css`) and two starters (`tour.html`, `compare.html`): chapters with title cards, page switches, a camera that stays inside the product, one cursor per chapter, typed fields, dialogs, popovers and side sheets above the page, and a before/after sweep. They replace about a thousand lines a run used to write by hand.
-- **Fixed:** the image build (Hyperframes renamed its skills), punctuation after a lit word ("RAQIB ," is now "RAQIB,"), animations reading a variable a later chapter changed, side sheets painted under table rows, pages cross-fading into each other.
-- **New checks:** the video's length against its ending, and characters the fonts can't draw.
-- **Taste:** the style guide became menus the agent chooses from, with a style card in every plan.
-- **Real data by default:** the video shows the project's real data as it is; "with dummy data" switches to sample data. The privacy-terms file and the privacy scan are gone from the run (the scan stays available on request).
+## Using the tools yourself
 
-### Changes on 16-12-26
-
-- **A second skill, `brag-taste`:** the agent's own idea, look and story for a pull request, a product or one feature, with nothing fixed but the typing and its sound. /brag hands over to it for a single feature, or when you say "use your taste".
-- **The typing is now a rule in both skills:** the same typed statements and the same deep key sound in every video, whatever else changes. The rhythm and the sound are exactly the ones from before.
-- **Checks for scenes that aren't the engine's:** `launch_events.cjs` now also times any text marked `data-read`, and no longer waits a minute and fails on a page without the engine; `frame_order.py` compares frames by pixels, which catches a canvas or 3D scene that renders differently out of order (`hyperframes check` passes it); `flash_check.py` catches flashing that could trigger a seizure. The first film made with `brag-taste` passed every older check with five red flashes a second.
-
-### Changes on 01-10-26
-
-The logo stands bare and comes into focus with a glow; statements sit on a slowly moving backdrop; the product appears in its context with a feature tour, title cards, a recap and an end card.
-
-### Changes on 30-09-26
-
-A kit for animating product screens, the reading-time table, the check summary, sound-effect tags from a list, and fixes to transitions, the privacy scan, the music report and font downloads.
-
-### Free the space later
+Every film's folder has its own command, `b`:
 
 ```bash
-docker rmi brag-tools:0.8.91-r4
+./b look                    # the whole film on a sheet, with everything it measured
+./b look 3.2 8 4-6          # moments, and twelve frames across a stretch
+./b look 8.3 --full         # one frame at full size
+./b sound                   # make the sound again after editing tools/sound.json
+./b shot https://your.site  # a picture of a page, for the film to use
+./b film                    # check, render, finish
+./b help
 ```
 
-That removes the tools image (3.7 GB); the next /brag run rebuilds it.
-
-### Go back to the original skill
-
-The original, untouched skill (and its lean sibling, `brag-slim`) is in the upstream repository:
-
-```bash
-git clone https://github.com/latent-spaces/brag.git ~/Developer/repos/brag
-rm -rf ~/.claude/skills/brag && cp -Rp ~/Developer/repos/brag/skills/brag ~/.claude/skills/brag && cp -Rp ~/Developer/repos/brag/skills/brag-slim ~/.claude/skills/brag-slim
-```
-
-The second line deletes the version you installed from this repository, so copy it somewhere first if you want to keep it.
+To free the space later: `docker rmi brag-tools:0.8.91-r4` removes the tools image (3.7 GB); the next run builds it again.
 
 ## What's in this repository
 
 | Path | What it is |
 |---|---|
-| `skills/brag/SKILL.md` | The skill: the two videos, the few hard rules, and a fast run in five steps |
-| `skills/brag-taste/SKILL.md` | The open-ended skill: the agent directs, with the tools in `skills/brag/` |
-| `skills/brag/references/` | What the agent reads, per step: `setup.md` (Docker), `product.md` and `pr.md` (the two paths), `style.md` (the taste guide and its menus), `build.md` (the kit and the engine), `sound.md`, `deliver.md` |
-| `skills/brag/assets/launch/` | The engine (`launch-text.js`, `launch-motion.js`, `launch-ui.js`, `launch.css`), the tour kit (`launch-tour.js`, `tour.css`) and the two starters (`tour.html`, `compare.html`) |
-| `skills/brag/assets/music/`, `assets/sfx/` | Bundled music (with cue files) and sound effects |
-| `skills/brag/scripts/` | Music, sound, fonts, timing, check-summary and delivery scripts, all run inside Docker |
-| `skills/brag/docker/Dockerfile` | The recipe for the `brag-tools:0.8.91-r4` image |
-| `docs/using-brag.html` | An interactive guide to the previous version (three videos and a quick version) |
-| `tests/` | The engine and kit tests, run inside the same image |
+| `skills/brag/SKILL.md` | the brief |
+| `skills/brag/references/` | four guides the agent opens when it needs them: `subject.md` (finding the facts, the look and the data), `build.md` (the film kit and the typed words), `sound.md`, `house.md` (the house look and its kit) |
+| `skills/brag/brag.sh` | the one command; on your Mac it only checks Docker, copies files and starts containers |
+| `skills/brag/scripts/` | what runs inside the image: `studio.py` (look, sound, check, film), `grab.mjs` (fast frames), `shot.mjs` (pictures of pages), the music composer, the typing sound, the flash check |
+| `skills/brag/assets/launch/` | the typing engine (`launch-text.js`), the free film kit (`film.js`), the house kit, and three starters: `film.html`, `tour.html`, `compare.html` |
+| `skills/brag/assets/sfx/`, `assets/music/` | sound effects, and five bundled music tracks |
+| `skills/brag/docker/Dockerfile` | the recipe for the tools image |
+| `docs/films.jpg` | the picture above |
+| `tests/` | the tests, run inside the same image |
 
 ## Tests
 
-Seven compositions, including both starters and one with scenes of its own, checked with `hyperframes lint`, with `hyperframes check` at every tween boundary (no errors and no warnings), for reading time, and for frame order (drawn forward, backward and shuffled, and compared). An eighth page is broken on purpose, and the tests pass only if the checks catch it. From the repository root:
-
 ```bash
-docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
+docker run --rm --shm-size=4g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
 ```
 
-It prints one line per check and ends with `all tests passed`. [`tests/README.md`](tests/README.md) explains each check.
+It prints a line per check and ends with `all tests passed`. [`tests/README.md`](tests/README.md) explains each one.
 
-## Words used here
+## Changes
 
-| Word | Meaning |
-|---|---|
-| Hook | The first few seconds. Their job is to make people keep watching. |
-| Title card | A chapter's statement typed over the product while the product blurs and dims behind it. |
-| Backdrop | The slowly moving background behind the statements, drawn from your app's colours. |
-| Recap, end card | The close: every feature as a tile, then your logo, name and tagline. |
-| Style card | The agent's choices for this video (theme, backdrop, camera, music, sound), written in the plan. |
-| Before/after sweep | A divider crossing one frame, revealing the new version over the old one. |
-| Poster (frame 0) | The still people see before the video plays. |
-| BPM, drop | The music's pulse in beats per minute; the strong moment where something big happens on screen. |
-| LUFS | How loud something sounds. −14 is the level most platforms use. |
-| Merge base | The code just before a pull request: the "before". |
-| Composition, render | The web page Hyperframes turns into video; turning it into the MP4. |
-| Docker image | A sealed box with all the tools inside, so nothing is installed on your Mac. |
+### 17-12-26
+
+Four test films, each made by a fresh agent with nothing but the skill and one sentence, and what each got stuck on:
+
+- **One skill.** `brag-taste` and its sibling are one brief now: the outcome, four firm rules, options, and what to avoid. The agent decides the rest. Nine guides became four, half as long.
+- **One command.** Every film's folder has `b`, in place of a dozen Docker lines: `look`, `edit`, `sound`, `check`, `film`, `fonts`, `shot`, `add`.
+- **A film kit** (`film.js`): words placed by where they end up, cameras over a flat world and in space, a cursor, paper grain, light, and files loaded before the first frame. Everything a film draws is a function of its time.
+- **Music in the film's own chords**, with its own arpeggio and drums, composed in half the time.
+- **Errors can't slip through.** A film that fails while drawing, a statement nobody can read, words that run out of the frame, a sound nobody will hear: each is named before anything is rendered.
+- **The typing is held by a test.** Its rhythm and its key sound have the same fingerprints as before all this.
+
+### 16-12-26
+
+`brag-taste`, a second skill with no set story or look; the typing became a rule; checks for flashing, for frames that depend on the order they are drawn in, and for the reading time of any text.
+
+### 14-12-26
+
+A tour kit with two starters (`tour.html`, `compare.html`), real data by default, and fixes from a 21-chapter product film.
+
+### 01-10-26 and 30-09-26
+
+The bare logo, the living backdrop, the recap and the end card; a kit for product screens, the reading-time table and the check summary.
+
+### Go back to the original skill
+
+The original, untouched skill is in the upstream repository:
+
+```bash
+git clone https://github.com/latent-spaces/brag.git ~/Developer/repos/brag
+```
+
+Copy its `skills/brag` folder to `~/.claude/skills/`, after moving the one from this repository somewhere else.
 
 ## Credits and licence
 
 - **The skill** is based on [latent-spaces/brag](https://github.com/latent-spaces/brag) by Shunit Haviv Hakimi, under the MIT licence. The changes in this repository are by Abdelrahman Mostafa, under the same licence. See [LICENSE](LICENSE).
-- **[Hyperframes](https://hyperframes.heygen.com/)** renders the videos. It runs inside the Docker image with Chrome, FFmpeg, the Kokoro voice and GSAP; none of them are stored in this repository.
-- **Music:** the five bundled tracks in `skills/brag/assets/music/` are from the "Happy Beats / Business Moves" series by [ende.app](https://ende.app/en), as shipped by the upstream project. Their licence is not documented in either project, so check ende.app's terms before you publish a video that uses them. By default /brag composes its own original music, which needs no licence.
+- **[Hyperframes](https://hyperframes.heygen.com/)** renders the films. It runs inside the Docker image with Chrome, FFmpeg, the Kokoro voice and GSAP; none of them are stored in this repository.
+- **Music:** films get their own original music, which needs no licence. The five bundled tracks in `skills/brag/assets/music/` are from the "Happy Beats / Business Moves" series by [ende.app](https://ende.app/en), as shipped by the upstream project. Their licence is not documented in either project, so check ende.app's terms before you publish a film that uses them.
 - **Sound effects** in `skills/brag/assets/sfx/` are CC0, from Kenney.nl and OpenGameArt.
-- **Fonts** are downloaded from Google Fonts when a video needs them (OFL or Apache licensed); none are stored here.
-
-This guide describes the skills as of 16-12-26: Hyperframes 0.8.91 in the image `brag-tools:0.8.91-r4`.
+- **Fonts** are downloaded from Google Fonts when a film needs them (OFL or Apache licensed); none are stored here.
