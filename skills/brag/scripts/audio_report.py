@@ -25,7 +25,7 @@ checks that each short sound is heard in the finished mix. Ears hear a short hit
 onset, so it ranks the onset strength (60 Hz - 3 kHz) at each hit against every moment of
 the file: a typical hit should sit at or above the 85th percentile (90+ is clear). It also
 prints how far the mix rises at a hit (over 15 dB is too loud) and whether hits land on
-time. Run it on the finalized video: the loudness step is where short hits get lost.
+time. Run it on the finished film: the loudness step is where short hits get lost.
 
 It cannot say whether the music *fits*; say so when you report the video.
 """
@@ -36,6 +36,8 @@ import subprocess
 
 import numpy as np
 
+from levels import loudness
+
 SR = 48000
 
 
@@ -43,13 +45,6 @@ def decode(path):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"],
                          capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).astype(np.float64)
-
-
-def loudness(path):
-    out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af", "loudnorm=print_format=json",
-                          "-f", "null", "-"], capture_output=True, text=True).stderr
-    j = json.loads(out[out.rindex("{"): out.rindex("}") + 1])
-    return float(j["input_i"]), float(j["input_tp"]), float(j["input_lra"])
 
 
 # ITU-R BS.1770 K-weighting at 48 kHz, so section levels follow what ears hear
@@ -90,7 +85,7 @@ def main():
     flags = []
     if abs(integrated - a.target) > 2.0:
         flags.append(f"integrated loudness {integrated:.1f} LUFS is {integrated - a.target:+.1f} LU from the "
-                     f"{a.target:g} LUFS target: raise or lower the music/voice volumes, or normalise in finalize.py")
+                     f"{a.target:g} LUFS target: raise or lower the music/voice volumes")
     if tp > -1.0:
         flags.append(f"true peak {tp:.1f} dBTP is above -1 dBTP: lower the loudest element or normalise")
 

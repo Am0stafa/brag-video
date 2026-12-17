@@ -2,10 +2,10 @@
 """Shrink Hyperframes' per-frame audio data to what a subtle audio-reactive
 background needs: [rms, bass] per frame.
 
-Runs inside the brag-tools image, after the hyperframes-creative extraction
-helper (exported with the other Hyperframes skills; see runtime-docker.md):
+Runs inside the brag-tools image, after the extraction
+helper of Hyperframes' own skills:
 
-  python3 <hf-skills>/hyperframes-creative/scripts/extract-audio-data.py music.wav --fps 30 --bands 16 -o audio-data.json
+  python3 /opt/hf-home/.agents/skills/media-use/audio/scripts/extract-audio-data.py music.wav --fps 30 --bands 16 -o audio-data.json
   python3 compact_audio_data.py audio-data.json composition/assets/audio-data.js --fps 30 --duration 30
 
 Writes `window.<VAR> = {fps, frames: [[rms, bass], ...]}` (bass = mean of the two

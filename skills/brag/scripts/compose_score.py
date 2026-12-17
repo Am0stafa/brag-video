@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose an original music bed that fits a video's storyboard.
 
-Runs inside the brag-tools image (see references/runtime-docker.md), never on
+Runs inside the brag-tools image (studio.py starts it), never on
 the host. The input is a small JSON plan: tempo, key, a style, and the video's
 sections with an energy level (0-3) and an optional role. The output is:
 
@@ -26,6 +26,11 @@ Plan (all fields except duration and sections are optional):
     "bpm": 120,              # 120 keeps every beat on a half second
     "key": "A", "mode": "minor",          # or "major"
     "style": "pulse",        # pulse | cinematic | warm | minimal (voiceover bed)
+    "chords": ["Am7", "F", "C", "G"],     # a bar each, round and round (default: a loop in the key);
+                                          # a section can have its own "chords", "arp" and "drums",
+                                          # and a "gain" in dB (-3 turns it down)
+    "arp": "wave",           # wave | up | down | broken | rock | skip | pulse, steps ([0, 2, null, 3]), or false
+    "drums": "four",         # four on the floor | half time | none
     "seed": 1,
     "target_lufs": -14.0,
     "sections": [            # contiguous, from 0 to duration, on the beat grid
@@ -47,13 +52,15 @@ Hit kinds: boom, crash, impact, riser (a riser that ends at t).
 import argparse
 import json
 import os
-import subprocess
+import re
 import sys
 import tempfile
 
 import numpy as np
 from scipy import signal
 from scipy.io import wavfile
+
+import levels
 
 SR = 48000
 NOTE = {"C": 0, "C#": 1, "DB": 1, "D": 2, "D#": 3, "EB": 3, "E": 4, "F": 5, "F#": 6, "GB": 6,
@@ -96,7 +103,30 @@ STYLES = {
                     blips=(0, 0, 0, 0), kick=0.35, toms=0.0, clap=0.0, hats="none",
                     bells=0.08, lead=0.0, boom=0.35, shelf=0.0, pocket=-4.0, verb=1.0, blip_notes=[]),
 }
-ARP_PATTERN = [0, 1, 2, 3, 2, 1, 0, 1, 0, 1, 2, 3, 3, 2, 1, 2]
+ARPS = {"wave": [0, 1, 2, 3, 2, 1, 0, 1, 0, 1, 2, 3, 3, 2, 1, 2], "up": [0, 1, 2, 3], "down": [3, 2, 1, 0],
+        "broken": [0, 2, 1, 3], "rock": [0, 3, 0, 2], "skip": [0, None, 2, 3, None, 1, 3, None],
+        "pulse": [0, 0, 0, 0, 2, 2, 2, 2]}
+QUALITY = {"": [0, 4, 7], "m": [0, 3, 7], "5": [0, 7], "6": [0, 4, 7, 9], "m6": [0, 3, 7, 9], "7": [0, 4, 7, 10], "maj7": [0, 4, 7, 11],
+           "m7": [0, 3, 7, 10], "9": [0, 4, 10, 14], "maj9": [0, 4, 11, 14], "m9": [0, 3, 10, 14], "add9": [0, 4, 7, 14], "madd9": [0, 3, 7, 14],
+           "sus2": [0, 2, 7], "sus4": [0, 5, 7], "7sus4": [0, 5, 7, 10], "dim": [0, 3, 6], "m7b5": [0, 3, 6, 10], "aug": [0, 4, 8]}
+
+
+def chord_of(name, near):
+    """"Am7", "F#m", "C/E" -> its notes: a pad voicing close to the chord before it, the bass, the arpeggio, a bell."""
+    m = re.fullmatch(r"([A-G][#b]?)([^/]*)(?:/([A-G][#b]?))?", str(name).strip())
+    if not m or m.group(2) not in QUALITY:
+        sys.exit(f"unknown chord {name!r}: a root (C, F#, Bb), then one of {', '.join(q for q in QUALITY if q)} or nothing, and /E for another bass")
+    root = NOTE[m.group(1).upper()]
+    tones = sorted({(root + i) % 12 for i in QUALITY[m.group(2)]})
+
+    def above(pc, low):
+        return low + (pc - low) % 12
+    shapes = [sorted(above(pc, low) for pc in tones) for low in range(50, 62)]
+    pad = min(shapes, key=lambda v: (round(sum(min(abs(a - b) for b in near) for a in v), 3) if near else 0, abs(np.mean(v) - 60)))
+    arp = sorted(above(pc, 65) for pc in tones)
+    while len(arp) < 4:
+        arp.append(arp[len(arp) - len(tones)] + 12)
+    return pad, above(NOTE[(m.group(3) or m.group(1)).upper()], 27), arp[:4], above(tones[-1], 72)
 
 
 def s(t):
@@ -126,10 +156,38 @@ class Score:
             sys.exit(f"unknown key {key!r}")
         off = (NOTE[key] - self.h["ref"]) % 12
         self.off = off - 12 if off > 6 else off
+        self.progressions = {}
+        for where, names in [(None, plan.get("chords"))] + [(float(x["start"]), x.get("chords")) for x in plan["sections"]]:
+            if names:
+                near, out = None, []
+                for name in names:
+                    c = chord_of(name, near)
+                    near = c[0]
+                    # the tables above are written in A minor / C major and moved by `off`: undo that here
+                    out.append(([n - self.off for n in c[0]], c[1] - self.off, [n - self.off for n in c[2]], c[3] - self.off))
+                self.progressions[where] = out
+        known = {"start", "end", "energy", "role", "chords", "arp", "drums", "gain"}
+        for sec in plan["sections"]:
+            if set(sec) - known:
+                sys.exit(f"the section at {sec['start']:g} s has {', '.join(sorted(set(sec) - known))}: a section takes {', '.join(sorted(known))}")
+            if sec.get("role") and sec["role"] not in ("hook", "build", "break", "resolve"):
+                sys.exit(f"unknown role {sec['role']!r}; use hook, build, break or resolve")
+        self.play(plan)
         self.rng = np.random.default_rng(int(plan.get("seed", 1)))
         self.bus = {k: np.zeros((self.n, 2)) for k in ("pad", "bass", "sub", "arp", "bell", "lead", "kick", "perc", "fx", "blip")}
         self.kicks = []
         self._tables = {}
+        self._notes = {}     # a note played before is copied, not computed again: the same sound, sooner
+
+    def play(self, own):
+        """Take the arpeggio and the drums from the section, or else from the plan."""
+        arp = own.get("arp", self.plan.get("arp", "wave"))
+        if isinstance(arp, str) and arp not in ARPS:
+            sys.exit(f"unknown arp {arp!r}; use one of {', '.join(ARPS)}, a list of steps (0-3, null for a rest), or false")
+        self.arp = [] if arp is False else ARPS[arp] if isinstance(arp, str) else list(arp)
+        self.drums = own.get("drums", self.plan.get("drums", "four"))
+        if self.drums not in ("four", "half", "none"):
+            sys.exit(f"unknown drums {self.drums!r}; use four, half or none")
 
     # ------------------------------------------------------------ helpers
     def tr(self, m):
@@ -157,15 +215,13 @@ class Score:
     def saw(self, freq, n, cutoff, phase=0.0, fm=None):
         key = (round(freq, 2), int(cutoff))
         if key not in self._tables:
-            x = np.arange(4096) / 4096
-            tab = np.zeros(4096)
             kmax = int(min(18000.0, cutoff * 3.5) / freq)
-            for k in range(1, max(2, min(kmax, 2047) + 1)):
-                w = (1.0 / k) / np.sqrt(1.0 + (k * freq / cutoff) ** 4)
-                if w < 1e-4:
-                    break
-                tab += w * np.sin(2 * np.pi * k * x)
-            self._tables[key] = tab
+            k = np.arange(1, max(2, min(kmax, 2047) + 1))
+            w = (1.0 / k) / np.sqrt(1.0 + (k * freq / cutoff) ** 4)
+            w = w[: int(np.argmax(w < 1e-4))] if (w < 1e-4).any() else w
+            spec = np.zeros(2049, complex)
+            spec[1: len(w) + 1] = -0.5j * 4096 * w     # a sum of sines, drawn in one transform
+            self._tables[key] = np.fft.irfft(spec, 4096)
         tab = self._tables[key]
         ph = freq * np.arange(n) / SR + phase / (2 * np.pi)
         if fm is not None:
@@ -186,22 +242,33 @@ class Score:
         return x
 
     # ------------------------------------------------------------ instruments
+    def once(self, key, make):
+        if key not in self._notes:
+            self._notes[key] = make()
+        return self._notes[key]
+
     def pad(self, notes, start, dur, amp, cutoff, attack=0.3, release=0.8):
         e = self.env(s(dur), attack, 0.4, 0.85, release)
         n = len(e)
-        for j, m in enumerate(notes):
+
+        def voice(j, m):
             f = mtof(self.tr(m))
             left = sum(self.saw(f * 2 ** (c / 1200), n, cutoff, phase=0.7 * v + j) for v, c in enumerate((-9, 0, 7)))
             right = sum(self.saw(f * 2 ** (c / 1200), n, cutoff, phase=1.9 * v + j) for v, c in enumerate((-7, 2, 9)))
-            self.add("pad", start, stereo=np.stack([left, right], axis=1) * (e[:, None] * amp / 3.0))
+            return np.stack([left, right], axis=1)
+        for j, m in enumerate(notes):
+            both = self.once(("pad", j, m, n, int(cutoff)), lambda: voice(j, m))
+            self.add("pad", start, stereo=both * (e[:, None] * amp / 3.0))
 
     def pluck(self, m, start, amp, bright, dark, decay, pan, bus="arp"):
         n = s(decay * 5)
-        f = mtof(self.tr(m))
         t = np.arange(n) / SR
-        fenv = np.exp(-t / (decay * 0.55))
-        tone = fenv * self.saw(f, n, bright) + (1 - fenv) * self.saw(f, n, dark)
-        self.add(bus, start, tone * np.minimum(1, t / 0.003) * np.exp(-t / decay) * amp, pan=pan)
+
+        def tone():
+            f = mtof(self.tr(m))
+            fenv = np.exp(-t / (decay * 0.55))
+            return (fenv * self.saw(f, n, bright) + (1 - fenv) * self.saw(f, n, dark)) * np.minimum(1, t / 0.003) * np.exp(-t / decay)
+        self.add(bus, start, self.once(("pluck", m, bright, dark, decay), tone) * amp, pan=pan)
 
     def bell(self, m, start, amp, pan=0.0, tau=1.1):
         n = s(tau * 5)
@@ -319,7 +386,25 @@ class Score:
 
     # ------------------------------------------------------------ arrangement
     def chord(self, t):
-        return self.h["loop"][int(round(t / self.bar)) % 4], int(round(t / self.bar)) % 4
+        """(pad, bass, arpeggio), and the bell note, of the bar at t."""
+        own = [a for a in self.progressions if a is not None and a <= t + 1e-6]
+        a = max(own) if own else None
+        if a is not None and any(x["start"] <= t + 1e-6 < x["end"] and float(x["start"]) == a for x in self.plan["sections"]):
+            loop, k = self.progressions[a], int(round((t - a) / self.bar))
+        else:
+            loop, k = self.progressions.get(None), int(round(t / self.bar))
+        if loop:
+            pad, root, arp, bell = loop[k % len(loop)]
+            return (pad, root, arp), bell
+        return self.h["loop"][k % 4], self.h["bells"][k % 4]
+
+    def home(self):
+        """The first chord, for the hook; and the last one, spread wide, for the ending."""
+        loop = self.progressions.get(None) or next(iter(self.progressions.values()), None)
+        if not loop:
+            return self.h["loop"][0], self.h["final"]
+        pad, root, arp, _ = loop[0]
+        return (pad, root, arp), ([root + 12, root + 19] + pad, root, [arp[0], arp[1], arp[2], arp[0] + 12])
 
     def section_bars(self, a, b):
         t = a
@@ -329,7 +414,7 @@ class Score:
 
     def play_bar(self, t0, d, energy, role, prog):
         st = self.st
-        (pad, root, arp), ci = self.chord(t0)
+        (pad, root, arp), bell = self.chord(t0)
         lo, hi = st["pad_cut"]
         # quantised, so the wavetable cache stays small (a new cutoff means a new table)
         cut = lo if role == "break" else round((lo + (hi - lo) * min(1.0, energy / 3 + 0.15 * prog)) / 100) * 100
@@ -337,20 +422,21 @@ class Score:
         peak = energy >= 3
         if peak:  # an octave layer on top: the peak should sound bigger, not only busier
             self.pad([p + 12 for p in pad[1:]], t0, d, 0.08, 4000, attack=0.1, release=0.5)
-        drums = energy >= 2 and role != "break" and not (self.style_name == "minimal" and energy < 3)
+        drums = energy >= 2 and role != "break" and not (self.style_name == "minimal" and energy < 3) and self.drums != "none"
+        half = self.drums == "half"      # half time: the kick on one, the clap on three
         beats = int(round(d / self.beat))
         for b in range(beats):
             tb = t0 + b * self.beat
             if energy >= 1:
                 self.sub(root, tb, self.beat * 0.84, (0.29 if peak else 0.27) if drums else 0.2)
             if drums:
-                if st["kick"] and (self.style_name != "minimal" or b % 2 == 0):
+                if st["kick"] and (b == 0 if half else self.style_name != "minimal" or b % 2 == 0):
                     self.kick(tb, st["kick"] * (1.06 if peak else 1.0))
                 if st["toms"] and b in (0, 2):
                     self.tom(tb, st["toms"] * (0.8 if b == 2 else 1.0))
                 self.bass(root + 12, tb + self.beat / 2, self.beat * 0.4, 0.26 if peak else 0.22,
                           cutoff=1100 if peak else 700)
-                if st["clap"] and b in (1, 3):
+                if st["clap"] and b in ((2,) if half else (1, 3)):
                     self.clap(tb, st["clap"] * (1.1 if peak else 0.6))
                 if st["hats"] == "16" and peak:
                     for q in range(4):
@@ -364,13 +450,16 @@ class Score:
             lo_b, hi_b = st["arp_bright"]
             bright = lo_b + (hi_b - lo_b) * min(1.0, energy / 3)
             amp = st["arp"] * (0.55 if energy == 1 or role == "break" else 1.0)
-            for step in range(int(round(d / step_len))):
-                m = arp[ARP_PATTERN[step % 16]]
+            for step in range(int(round(d / step_len)) if self.arp else 0):
+                note = self.arp[step % len(self.arp)]
+                if note is None:
+                    continue
+                m = arp[int(note) % 4]
                 self.pluck(m, t0 + step * step_len, amp, bright, 900, 0.15, pan=-0.35 if step % 2 else 0.35)
                 if energy >= 3 and step % 2 == 0 and self.style_name == "pulse":
                     self.pluck(m + 12, t0 + step * step_len + step_len / 2, 0.07, bright, 1200, 0.1, pan=0.6 if step % 4 else -0.6)
         if energy >= 3 and st["bells"]:
-            self.bell(self.h["bells"][ci], t0, st["bells"], pan=-0.15)
+            self.bell(bell, t0, st["bells"], pan=-0.15)
         if energy >= 3 and st["lead"]:
             tones = [a if a >= 69 else a + 12 for a in arp[1:]]
             for k, (m, length) in enumerate(zip(tones, (1, 1, 2))):
@@ -388,7 +477,7 @@ class Score:
 
     def play_hook(self, a, b):
         d = b - a
-        pad, root, _ = self.h["loop"][0]
+        pad, root, _ = self.home()[0]
         for m, amp in ((root, 0.2), (root + 12, 0.12), (root + 19, 0.07)):
             e = self.env(s(d + 0.3), min(1.2, d / 3), 0.5, 1.0, 0.4)
             self.add("pad", a, self.saw(mtof(self.tr(m)), len(e), 320) * e * amp)
@@ -432,7 +521,7 @@ class Score:
 
     def play_resolve(self, a, b):
         d = b - a
-        pad, root, arp = self.h["final"]
+        pad, root, arp = self.home()[1]
         if self.style_name == "minimal":  # under a voiceover the ending must not compete with the last line
             self.pad(pad, a, d, 0.16, 1800, attack=0.4, release=0.8)
             self.sub(root, a, d, 0.14)
@@ -453,6 +542,7 @@ class Score:
             a, b = float(sec["start"]), float(sec["end"])
             energy = int(max(0, min(3, sec.get("energy", 1))))
             role = sec.get("role", "")
+            self.play(sec)
             if role == "hook":
                 self.play_hook(a, b)
             elif role == "build":
@@ -581,16 +671,12 @@ def peaking(x, f0, gain_db, q):
 
 
 def loudness(stereo):
-    """Integrated loudness and true peak via FFmpeg's EBU R128 meter."""
+    """(integrated loudness, true peak, range) of a track in memory."""
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
         path = f.name
     try:
         wavfile.write(path, SR, stereo.astype(np.float32))
-        out = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af",
-                              "loudnorm=print_format=json", "-f", "null", "-"],
-                             capture_output=True, text=True).stderr
-        j = json.loads(out[out.rindex("{"): out.rindex("}") + 1])
-        return float(j["input_i"]), float(j["input_tp"]), float(j["input_lra"])
+        return levels.loudness(path)
     finally:
         os.unlink(path)
 
@@ -605,13 +691,13 @@ def soft_limit(y, ceiling=0.85, knee=0.6):
 
 
 def master(mix, target):
-    """Hit the loudness target, keep the true peak under -1 dBTP."""
+    """Hit the loudness target, keep the true peak under -1 dBTP. Returns the track and its
+    (integrated loudness, true peak, range): turning it down shifts the first two by exactly that."""
     i, _, _ = loudness(mix)
     y = soft_limit(mix * 10 ** ((target - i) / 20))
-    _, tp, _ = loudness(y)
-    if tp > -1.2:
-        y = y * 10 ** ((-1.2 - tp) / 20)
-    return y
+    i, tp, lra = loudness(y)
+    down = min(0.0, -1.2 - tp)
+    return (y * 10 ** (down / 20) if down else y), (i + down, tp + down, lra)
 
 
 # EBU R128 / ITU-R BS.1770 K-weighting at 48 kHz: loudness as ears hear it,
@@ -685,13 +771,14 @@ def main():
     for a, b in zip(secs, secs[1:]):
         if abs(a["end"] - b["start"]) > 1e-3:
             sys.exit(f"sections must be contiguous: {a['end']} != {b['start']}")
+    # a section turned up or down, in dB, is a duck window of its own
+    plan["duck"] = list(plan.get("duck") or []) + [{"start": x["start"], "end": x["end"], "db": x["gain"]} for x in secs if x.get("gain")]
     score = Score(plan)
     score.compose()
-    mix = master(score.mix(), float(plan.get("target_lufs", -14.0)))
+    mix, (integrated, tp, lra) = master(score.mix(), float(plan.get("target_lufs", -14.0)))
     wavfile.write(args.out, SR, (np.clip(mix, -1, 1) * 32767).astype(np.int16))
     if args.cues:
         json.dump(cues(score), open(args.cues, "w"), indent=1)
-    integrated, tp, lra = loudness(mix)
     print(f"{args.out}: {score.dur:.2f}s  {score.bpm:g} BPM  style={score.style_name}  "
           f"integrated {integrated:.1f} LUFS  true peak {tp:.1f} dBTP  LRA {lra:.1f} LU")
     print(f"{'section':<22}{'energy':>7}{'LUFS':>7}{'peak':>7}   low / mid / high / air (dB share)")

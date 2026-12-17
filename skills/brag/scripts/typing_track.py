@@ -26,7 +26,7 @@ volume 0.5-0.7 next to a composed score at 0.4-0.5. With --music (the file and t
 it plays at), each hit's first 20 ms sit --above dB (default 8) over the music's level in
 the half second around it, never below -30 dBFS RMS, so it reads in quiet and busy parts
 alike; play the track at volume 1.0. Each hit's peak is also capped by the gain that
-finalize.py will add to reach --target (-14 LUFS), so that step keeps the hits intact.
+`b film` will add to reach --target (-14 LUFS), so that step keeps the hits intact.
 --duck-music writes the music with a short dip (--duck-db, default 4 dB) under every hit;
 play that file instead of the music, at the same volume. --placed lists the hits for
 audio_report.py --hits.
@@ -45,7 +45,7 @@ from scipy.io import wavfile
 
 SR = 48000
 
-# fitted to the reference film's first typing hit (see references/launch-style.md, "Sound")
+# fitted to the reference film's first typing hit (the film it was measured from isn't in this repository)
 KEY = {"attack": 0.0017, "f0": 1521.0, "f1": 75.4, "tp": 0.0039, "tb": 0.0056, "fs": 58.5, "ts": 0.006,
        "gs": 0.20, "fk": 421.0, "tk": 0.0074, "gk": 1.08, "tt": 0.0174, "gt": 0.0033, "width": 0.45, "drive": 0.5}
 
@@ -152,7 +152,7 @@ def main():
     ap.add_argument("--music")
     ap.add_argument("--music-volume", type=float, default=0.45)
     ap.add_argument("--above", type=float, default=8.0)
-    ap.add_argument("--target", type=float, default=-14.0, help="the loudness finalize.py will normalise to (LUFS)")
+    ap.add_argument("--target", type=float, default=-14.0, help="the loudness the film is brought to (LUFS)")
     ap.add_argument("--duck-music", help="also write the music with a short dip under every hit to this file; "
                                          "play it in place of the music, at the same volume")
     ap.add_argument("--duck-db", type=float, default=4.0, help="how deep the music dips under a hit (dB)")
@@ -185,12 +185,12 @@ def main():
     music = load_music(a.music, a.music_volume) if a.music else None
     peak_cap = PEAK_CAP
     if music is not None:
-        # finalize.py later raises the whole mix to the target loudness. It can do that
+        # `b film` later raises the whole mix to the target loudness. It can do that
         # linearly (keeping every hit's punch) only if no peak would pass -1 dBTP, so cap
         # each hit at -1.5 dBTP minus the gain the music will need to reach the target.
         final_gain = a.target - lufs(music)
         peak_cap = min(PEAK_CAP, -1.5 - max(0.0, final_gain))
-        print(f"music plays at {lufs(music):.1f} LUFS here; finalize will add about {final_gain:+.1f} dB, "
+        print(f"music plays at {lufs(music):.1f} LUFS here; finishing will add about {final_gain:+.1f} dB, "
               f"so each hit peaks at or below {peak_cap:.1f} dBFS")
 
     placed, dropped, last_hit = {}, 0, -1.0

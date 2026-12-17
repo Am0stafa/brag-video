@@ -1,4 +1,4 @@
-/* launch.css: the look of /brag's default "launch" style (see references/launch-style.md).
+/* launch.css: the look of /brag's default "launch" style (references/house.md).
    Statements in a semibold sans on a living canvas: the film's near-white by default, black for
    a dark scene, or the app's own background (LaunchText.theme sets --lt-bg, --lt-ink,
    --lt-accent), with a slowly moving backdrop drawn from those colours. Left-aligned lines in a block that stays centred, a thin ink caret, accent
@@ -272,7 +272,7 @@ img.lt-mark-glyph { object-fit: contain; }
   pointer-events: none;
 }
 /* launch-ui.js: frames that put the product in its context, as the reference product films do
-   (launch-style.md, "The showcase layer"). The product's own UI goes inside the body or screen,
+   (references/house.md). The product's own UI goes inside the body or screen,
    at its real size; the camera and the transitions move the frame. Dark by default; add
    .lu-light for a light product. */
 .lu-select {

@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Test page that must FAIL two checks, so the tests prove the checks see these faults:
+     frame_order.py   a canvas that adds to what it drew before and never clears (a trail). `hyperframes
+                      check` passes it with 0 errors, and the render would draw it wrong
+     launch_events.cjs --strict   seven words marked data-read that stay on screen for under a second,
+                      and a line whose second half only arrives after the first has gone -->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: 'Geist'; font-style: normal; font-weight: 600; font-display: block; src: url('assets/fonts/geist-600-normal-latin.woff2') format('woff2'); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #101418; }
+      #root { position: relative; width: 1920px; height: 1080px; font-family: 'Geist', sans-serif; font-weight: 600; color: #ffffff; }
+      canvas { position: absolute; left: 0; top: 0; }
+      p { position: absolute; left: 140px; font-size: 84px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+      <canvas id="trail" width="1920" height="1080"></canvas>
+      <p id="fast" data-read style="top: 140px">Nobody can read seven words this fast</p>
+      <p id="split" data-read style="top: 300px"><span id="a">One half leaves</span> <span id="b">before the other</span></p>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const c = document.getElementById("trail").getContext("2d"), clock = { t: 0 };
+      let y = 0;
+      tl.to(clock, { t: 6, duration: 6, ease: "none", onUpdate: () => { y += 40; c.fillStyle = "#2fd08a"; c.fillRect(clock.t * 300, 500 + (y % 500), 40, 40); } }, 0);
+      tl.fromTo("#fast", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 1).to("#fast", { opacity: 0, duration: 0.1 }, 1.8);
+      tl.fromTo("#a", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 2.5).to("#a", { opacity: 0, duration: 0.1 }, 3.5);
+      tl.fromTo("#b", { opacity: 0 }, { opacity: 1, duration: 0.1 }, 3.8);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

@@ -1,176 +1,122 @@
 ---
 name: brag
-description: Make one polished video about a project, a feature, or a change — a product demo, a feature brag, or a before-and-after — built with Hyperframes and rendered entirely inside Docker. Use whenever someone says "/brag", "brag about", "make a demo video", "product demo", "feature video", "before and after video", "show what this PR changed", "make a video about this new functionality", or shares a pull request link and wants a video about it, even if they never say "brag". Everything comes from the prompt in plain words (video type, tone, length, format, voice over); there are no flags. Reads the code, the PR and the git history directly; no screenshots or live URL needed.
+description: "Makes one film that brags about something someone built: a product, a pull request, one feature, a command-line tool, a repository link, anything. You direct it: the idea, the story, the look, the motion, the music and the length are yours, made in Docker from the subject's real data. Only the typed words and their deep key sound are fixed. Use whenever someone says '/brag', 'brag about', 'show off', 'make a demo video', 'product video', 'feature video', 'before and after video', or shares a repository or pull request link and wants a video of it, even if they never say 'brag'. Everything comes from plain words; there are no flags."
 ---
 
 # /brag
 
-You built it. Now show it off: one polished video, made from the project's own code, copy and look.
+Someone built something they are proud of. Make the film that lets everyone else see why.
 
-## What it makes
+You are the director, and a good one. This page says what should come out, the four things that hold, what you can choose from, and what the owner is tired of seeing. Everything else is yours: the idea, the story, the look, the tools, the length. Decide, and don't ask. If something here doesn't suit the film in front of you, go another way; only the four firm things don't bend.
 
-Read the prompt and pick one of three videos.
+## What should come out
 
-| Video | The prompt is about… | The story | Length |
-|---|---|---|---|
-| **Product demo** | the product as a whole: "a demo of the app", "show every feature", "walkthrough", "launch video" | hook → what it is → every feature in use → outro | usually 47–82 s; 82–117 s with many features |
-| **Feature brag** | something new: a PR link, "this feature I added", "the new export", "brag about this change" | the problem → life before it → the feature as the answer, every use it adds → how the product got better | usually 42–82 s |
-| **Before and after** | an improvement to something that already existed: "before and after", "the redesign", "it's faster now", "old vs new" | the old state → the switch → the new state → side by side, for every place it changed | usually 32–62 s |
+One finished film, and all of this is true of it:
 
-Full shapes, timings and what to show: [references/video-types.md](references/video-types.md). A length or format stated in the prompt always wins.
+- **A stranger gets it.** Someone who never heard of the subject could tell a friend what it does and why it's good, because they watched it happen.
+- **The proud thing is seen.** Find the claim its maker would say out loud, and turn it into something that happens on screen at its real size: the wait, the count, the two outputs side by side, the click that used to be nine.
+- **It could only be about this.** Put another product's name on it and it stops making sense.
+- **The first two seconds stop a thumb, and no second is spare.** Every shot shows, proves or changes something.
+- **It looks made by someone.** One idea, one world, one way of moving, carried to the last frame.
 
-**Cover everything.** The video shows everything you found and everything the user asked for: every feature, screen, flow step and result of the product, or every behaviour, surface and proof of the change. Never leave anything out to make a video shorter: not in the quick version, and not at a length the user sets. When time is short, show more in each scene (related features grouped in one scene, the small ones in a quick run of 1–2 s beats), never less. The plan's coverage list maps every item to the scene that shows it.
+## Four things hold
 
-**Length: the full video is the default.** List everything first and let the length follow, up to **117 s** at most: more scenes at the same pace, never slower ones. When the prompt says it doesn't need to be long ("quick", "a quick demo", "quick version", "short", "teaser"), make the **quick version**: 27–47 s (before and after 22–32 s), with the key flow shown in full and every other feature in a quick run.
+1. **The typing is the owner's signature.** Every statement is typed by the engine (`film.say`, which is `LaunchText.statement`): the first word in pieces, then word by word, one lit word typed letter by letter and flickering until it settles. Each piece lands with the deep key, and the music dips under it (`b sound` does this). Keep its rhythm and its sound exactly as they are; only the user can switch them off. Where the words sit, their size, typeface and colours are yours. Labels that are data (a clock, a table, the product's own screens) needn't be typed.
+2. **It's real.** Every name, number and capability comes from the code, the docs, the change, a run of the thing itself, or the user. Run the real tool in a container when you can, and film its real output. The data is the user's own and goes in as it is: no invented rows, and no "sample" label unless they ask for sample data.
+3. **People can read it, and nobody gets hurt.** A statement stays about 0.3 s a word, and 1.2 s after its last word lands. Nothing flashes more than three times a second: that can give someone a seizure. `b look` measures both.
+4. **Docker only.** Everything runs through `b`, inside the image. On the host: `b` itself, `docker`, `git`, `gh`, `curl` to download, and file tools. Never `python`, `node`, `npm` or a downloaded program on the host, not even for one line.
 
-Make exactly **one** video per request. No extra cuts, variants or second versions unless the prompt asks for them; suggest them at the end instead (step 4, "Try another version").
+Then the prompt: a tone, a theme, a voice, a format, a length, a thing to mention. What the user asks for goes in as they asked it, and beats every choice of yours.
 
-It works for any product with a codebase: a consumer app, a dashboard, a developer tool, an attack surface manager, a shop. Everything specific (words, colours, logo, data, motion) comes from the project in front of you.
+## Yours to choose
 
-## Read the prompt — there are no flags
+A menu, not a recipe. Take one, cross two, or leave it all for something better.
 
-Everything is plain words. Take these from the prompt; when something isn't said, use the default and write the choice into the plan.
+**What the viewer watches.** The idea is one sentence saying what happens on screen. Look for it in what the subject does, the thing it acts on, the world its people live in, how the job was done before software.
 
-| What | Listen for | Default |
+| A film can be | You watch | Good for |
 |---|---|---|
-| Video type | see the table above | product demo; feature brag when a PR, branch or "feature I added" is mentioned |
-| Subject | the project in the working directory, a PR link or number, a branch, commits, "this feature", a folder | the current project |
-| Voice over | "voice over", "voiceover", "narration", "narrate", "narrator", "with a voice", "explain it out loud" | **none** — music and sound effects carry the video |
-| Voice | "male / female voice", "British", a language | `af_heart` (see audio.md for the list) |
-| Music | "no music", "silent", a mood ("calm", "epic", "techy"), a track file | on: a bundled track when it truly fits the mood, otherwise original music composed for this video |
-| Sound effects | "no sound effects", "no typing sound" | on: bundled first; generated or sourced when nothing fits; with `launch`, a deep key sound on every typed piece |
-| Tone | "OpenAI-style", "Apple keynote", "playful", "serious", "like a trailer", "for the sprint review" | `launch`: typed statements, one lit word, the film's transitions (see Tones) |
-| Theme | "dark", "light", "on white", "in our brand colours" | the app's own: its background, text and brand colour, light or dark |
-| Background | "flat background", "plain background", "no moving background", "with a grid", "soft glows" | a slow living backdrop behind the statements, drawn from the app's colours: glossy slats on a dark theme, soft brand glows on a light one (launch-style.md, "The backdrop") |
-| Motion | "keep the logo still", "no animation on the charts" | everything that naturally moves is animated without asking: a bird's wings, a radar's sweep, counts, charts, scans (references/motion-opportunities.md) |
-| Length | "30 seconds", "under a minute", "full"; "quick", "a quick demo", "quick version", "short" | the full video: everything, at most 117 s; the quick words → the quick version, 27–47 s, still everything |
-| Format | "vertical", "for Reels / TikTok / Shorts" → 1080×1920; "square" → 1080×1080 | landscape 1920×1080, 30 fps |
-| Audience | "for the team", "for the PR", "for LinkedIn / X", "for customers" | team for feature and before/after; public for product demo |
-| Data | "fake data", "sample data", "use the real numbers" | fictional stand-ins for any customer or personal data |
-| Anything specific | "show the settings page", "mention Jira", "1,200 orders today", "use our tagline" | — |
+| a race | the old way and the new way start together on one real job, at real speed | speed, fewer steps |
+| one real run | somebody's actual task, start to finish, unbroken | tools, products |
+| a switch | the same frame, before and after | pull requests, redesigns |
+| a pull-back | one thing, then the camera leaves until you see all of it | scale |
+| a dive | one request, keystroke or file followed through the machine | clever engineering |
+| a case | exhibits: the report, the log, the line that was wrong, the fix | bugs, security |
+| an object | the subject as a thing you could hold, doing its job | infrastructure, libraries |
+| a tour | every feature in use, chapter by chapter | "all of it", "a full demo" |
+| a title sequence | type and one world, no demo at all | a name, a launch |
+| a joke | one dry line, one long hold, one sound | anything, done well |
 
-**The user's requests are the brief.** Anything the prompt explicitly asks for goes in, even when the code doesn't have it yet (a concept screen, an invented number, a real name). Mark it *requested* in the plan's claims list and move on; don't argue with it or warn about it. The checks in this skill exist to catch what *you* invented or leaked without being asked.
+**Where the words live.** In the room the picture leaves · inside the product, at its prompt or in its search field · on something in the world, a sign, a screen, a page · as the picture itself, so large they are the set · over a living canvas, the house look.
 
-Ask a question only when the subject can't be found at all (no project, no PR, nothing to read). Everything else has a default.
+**The look.** It comes from the subject's world, not from "tech": the product's own screens or output, large · its data drawn one to one · a material (paper, ink, enamel, brass, thread, light) · a kind of drawing (map, score, blueprint, ledger, strip chart) · a place. One typeface with that world's voice, and colours that each have a job. List a few worlds before you choose: the first is where every run lands.
 
-## Everything runs in Docker
+**The motion.** One law everything obeys ("nothing appears, it is only uncovered"). One unbroken camera move, cuts on the beat, things sorting, assembling, falling, unrolling, a match cut from one shape to the next.
 
-Nothing gets installed on the host, and no downloaded or generated code runs on the host. Every tool this skill uses lives in one image, `brag-tools:0.8.91-r3`: the Hyperframes CLI, Chrome for rendering, FFmpeg, Python for the music, sound and review scripts, the Kokoro voice, GSAP, and blank compositions to start from. On the host you run only `docker`, `git`, `gh` (PR details, using the host's GitHub login), `curl` to download public assets, `open` to show the result, and ordinary file and inspection tools (`ls`, `cp`, `mkdir`, `grep`…). Never run an interpreter (`python3`, `node`, `npx`, `npm`) or a script on the host. Helper agents you start follow the same rule: brief them with the read-only template in [references/step-1-inspect.md](references/step-1-inspect.md), because helpers left to themselves have run `python` on the host.
+**The sound.** Music written for this cut, in your chords · only the sounds of the world you built · silence before the one hit that matters · a voice. The key plays in all of them.
 
-Read [references/runtime-docker.md](references/runtime-docker.md) before the first command: it has the preflight and the exact `docker run` form for every task, plus the known traps.
+**The size.** Short wins: 15–25 s for a feature or a small change, 25–45 for a tool or a pull request, 45–90 for a product's story, and as long as it takes for a tour of everything. Wide, tall or square.
 
-**Gate (preflight):** Docker is running, the image exists (build it from `docker/Dockerfile` if not), and the Hyperframes skills are exported to `~/.cache/brag/hyperframes-0.8.91/skills/`. If Docker isn't running, ask the user to start Docker Desktop; that is the one blocking question.
+**The workshop.** `film.js` for a world of your own (canvas, SVG, DOM, three.js, shaders); the house kit for a product rebuilt in its frame, with chapters, a cursor, dialogs and a before/after sweep. Use them, rewrite your copies, or bring your own.
 
-## Workflow
+## What generated videos look like
 
-### Step 0 — Gather the change (feature brag and before/after only)
+The owner is tired of these. Each is what comes out when nobody decides, so it says nothing about the subject:
 
-**Read:** [references/change-source.md](references/change-source.md)
+- A dark ground with a glow in the brand colour, gradient blobs, drifting particles or a grid floor behind everything. Neon on black because it's "tech".
+- The app floating in a tilted window over a gradient. A terminal with three traffic lights because it's for developers.
+- Hook question, logo, three features, a big number, call to action. Text slides with a picture behind them.
+- "Introducing", "Meet", "What if", "reimagined", "Say goodbye to", "Built for", "Get started". Unlock, seamless, powerful, effortless, supercharge. Em dashes and exclamation marks.
+- A huge number counting up over a tiny label. Three cards with an icon, a heading and a line.
+- Everything centred, one size, up for the same time. Each element fading in and rising 20 px. The slow push-in on a still picture. One transition used for every scene.
+- Inter, Geist, Space Grotesk, Poppins or a system face because it was there. Mono as a costume. Gradient text, glass panels, emoji, confetti, sparkles.
+- A whoosh on every cut, a riser into the logo, music at one level from end to end.
 
-Work out from the prompt where the change lives (a PR, a branch, commits, uncommitted work), read the changed files at the *before* and *after* points without touching the user's working tree, and find the problem it solves.
+## A run
 
-**Gate:** `<output-dir>/change-context.md` states the problem, the before, the after, everything the change does (the coverage list), and what the video must not claim.
+`<skill-dir>` is this skill's folder. `$OUT` is the film's folder, as an absolute path: `brag-output/` in the project, or `brag-output-<subject>/` when that exists or the subject lives somewhere else.
 
-### Step 1 — Inspect
+**1. Set up and read, at the same time.** `bash "<skill-dir>/brag.sh" setup` first; if it has to build the image (once, 5–15 min), leave it in the background and read meanwhile. [references/subject.md](references/subject.md) says where to look for each kind of subject. Stop reading when you can say, with sources: what a person can do because of this, the claim its maker is proudest of, and one detail that would make an expert smile.
 
-**Read:** [references/step-1-inspect.md](references/step-1-inspect.md)
+**2. Decide.** `$OUT/brag-plan.md`, a page at most: those three facts with their sources; six ideas in a line each, every one a different kind of film; the one you choose and why it couldn't be about anything else; the look and its one law of motion; the shots, each with its time, what is seen, the words typed, the sound. The first ideas to arrive are everyone's, so keep going past them.
 
-The whole product for a demo; the change and its surroundings for the other two. Exact colors, fonts and logo (in `launch` it becomes the product's mark, shown bare, never on a tile unless asked), whether the app is light or dark, the product's real copy, every feature and user flow (the coverage list), everything that could move (the logo, icons, numbers, charts, scans), and a list of private terms.
+**3. Build.** Read [references/build.md](references/build.md), then:
 
-**Gate:** the rubric is answered; the coverage list, the theme and the motion candidates are recorded; and `<output-dir>/privacy-terms.txt` exists.
+```bash
+bash "<skill-dir>/brag.sh" new "$OUT"          # the free starter; or: new "$OUT" tour, new "$OUT" compare, then portrait or square
+"$OUT/b" fonts "Family Name:400..700"          # from Google Fonts, wired into the page
+"$OUT/b" look 12.5 20 --full                   # frames at full size, in a second or two
+"$OUT/b" look                                  # the whole film, in ten to thirty: a sheet, its joins, reading times, pace, flashes, errors
+"$OUT/b" look 3.2 8 4-6                        # only these moments, and twelve frames across a stretch
+"$OUT/b" edit composition/index.html           # many replacements at once (build.md), with a look in the same command
+"$OUT/b" shot https://their-site.example       # a picture of a real page
+"$OUT/b" run python3 tools/mine.py             # anything of yours, inside the image
+```
 
-### Step 2 — Plan
+Make the frame that sells the film first, with the real content in it, and look at it full size. If it wouldn't stop you, change the composition or go back to the ideas; a better shade won't save it. Then write the rest in one go and `look`. Never render to look.
 
-**Read:** [references/step-2-plan.md](references/step-2-plan.md), [references/video-types.md](references/video-types.md), [references/motion-opportunities.md](references/motion-opportunities.md), and with the default `launch` tone [references/launch-style.md](references/launch-style.md) (its words, pacing, transitions and story shapes drive the storyboard)
+**4. Cut it again.** The first version that plays through is a first cut. Look at the whole sheet the way a stranger would, and write down the three weakest moments, every stretch where nothing new is seen or understood, and whether it slid back into the list above. Rebuild those moments, cut those stretches, look again. Then look at `review/joins.jpg`, the film's biggest changes frame by frame: what is wrong in a film is usually wrong at its joins, and this is cheaper than a second render.
 
-Write `<output-dir>/brag-plan.md`: the angle, the coverage list, the storyboard timed on a beat grid, the motion found (built by default, never asked about), the audio decision, and the claims list.
+**5. Sound and finish.** Write `tools/sound.json` ([references/sound.md](references/sound.md)) to the times `look` printed, then:
 
-**Gate:** the plan exists; every row of its coverage list (everything found and everything asked for) has a scene; the length is at most 117 s (the quick version 27–47 s, or the prompt's length); and every claim on screen has a source or is marked requested.
+```bash
+"$OUT/b" sound && "$OUT/b" check               # music, typing, effects, voice: made, placed and judged; then what would stop the render
+"$OUT/b" film                                  # in the background: the render, its loudness, the poster, and the proof
+```
 
-### Step 3 — Compose
+`film` stops before rendering when something can't be read or the page has errors, and says what. People see the first frame before they press play, so open on a picture worth pressing. When it's done, look at the sheets it names.
 
-**Read:** the Hyperframes domain skills from the exported cache — `hyperframes-core`, `hyperframes-animation`, `hyperframes-creative`, `hyperframes-keyframes`, `hyperframes-cli`, and `hyperframes-audio` when there is a voice over. Then [references/step-3-compose.md](references/step-3-compose.md) and [references/audio.md](references/audio.md).
+**6. Tell them.** Where the film is, and the idea in one sentence. What it claims (for a pull request, its number and state). What you left out. A line or two to post with it. That the sound was measured, not heard. Then two or three of the films you didn't make, each with the sentence that would get it. If you noticed a real problem in the product while filming it, say so, with the file.
 
-Write `composition-brief.md`, prepare the audio (voice over first, because it sets the timing; then music and sound effects), and build `<output-dir>/composition/`, including every motion found in the plan ([references/motion-opportunities.md](references/motion-opportunities.md)). With the default `launch` tone, read [references/launch-style.md](references/launch-style.md), and work in this order, so the music is composed once, to final times:
+**Keep it quick.** Half an hour is a good pace: five minutes to read, five to decide, ten to a first cut that plays through, ten to recut, score and finish. Time goes into round trips and long thoughts, not commands. Read several files at once. Make all the changes a look asked for in one `edit`, with the next look in the same command. One look at the whole film answers most questions: it prints the timings and the warnings and makes both sheets. Start anything slow (an image, a download, a build) first and in the background, and never wait for it. Run `film` once, at the end, and write your message while it works.
 
-1. set the app's theme (with its backdrop and its bare logo), and build the statements and scene transitions with the engine in `assets/launch/`, on the plan's beat grid; for a product demo or a feature with several uses, lay out the showcase from `assets/launch/showcase.html` (one world, the product in its context, a titled feature tour, the recap, the end card);
-2. check that every statement can be read: `launch_events.cjs` prints a reading-time table, and every row must say `ok`;
-3. lock those times, then compose the music to them (or place the bundled track);
-4. animate the product screens with `assets/launch/launch-ui.js` (scene clock, appearances, a stepping highlight, cursor, taps, "…" labels, the "Sample data" label, the screen wall) and the morphs and camera of `launch-motion.js`;
-5. once the timeline is final, make the typing sound from the event log, and the other sound-effect tags with `sfx_tags.py`.
+## More, when you need it
 
-/brag is its own workflow: don't enter the `hyperframes` intent interview, and don't hand off to its `product-launch-video` or `pr-to-video` workflows. /brag owns the story, the laws and the copy; the Hyperframes domain skills own the implementation. Where they disagree with /brag (waiting for approval to render, sending feedback reports, audio carving), follow the list in step-3-compose.md.
+| Read | For |
+|---|---|
+| [references/subject.md](references/subject.md) | finding the facts, the look and the real data of a product, a pull request, a feature, a tool with no screen |
+| [references/build.md](references/build.md) | `film.js`, the typed words, drawing every frame from its time, what is slow to draw, what each complaint means |
+| [references/sound.md](references/sound.md) | `tools/sound.json`: music, effects, voice |
+| [references/house.md](references/house.md) | the house look and its kit: a product rebuilt in its frame, chapters, the cursor, the before/after sweep |
 
-**Gate:** `hyperframes check` passes with zero errors (read its `--json` report with `scripts/check_summary.py`, which groups the findings by type, severity and moment); with `launch`, every statement is `ok` in the reading-time table.
-
-### Step 4 — Review, render, deliver
-
-**Read:** [references/step-4-deliver.md](references/step-4-deliver.md)
-
-Review a contact sheet of every event, scan for private text, render, measure the sound (and, with a typing track, that every hit is heard), bake the poster as frame 0 at −14 LUFS, write the share copy and the credits, then tell the user, ending with a few ideas for another version.
-
-**Gate:** `brag.mp4` exists with the poster as frame 0 and loudness at −14 ±1 LUFS; with a typing track, `audio_report.py --hits` on the final file shows the hits are heard; `brag.jpg`, `share-copy.txt` and `credits.md` are written; the privacy scan has no unrequested hits.
-
-## Output folder
-
-- **New video:** `brag-output/` in the project root. If that exists, `brag-output-<subject>/` (for example `brag-output-pr-42/`, `brag-output-saved-filters/`); if that exists too, add `-YYYY-MM-DD-HHmmss`.
-- **Keep it out of Git.** An output folder is often over 100 MB (the music and typing tracks are uncompressed WAV) and shows up as untracked inside the user's repo. When the project is a Git repo, add `brag-output*/` to its local exclude file, which Git reads but never commits, and leave `.gitignore` alone:
-
-  ```bash
-  if EX="$(git -C "$PROJECT" rev-parse --git-path info/exclude 2>/dev/null)"; then case "$EX" in /*) ;; *) EX="$PROJECT/$EX" ;; esac; mkdir -p "$(dirname "$EX")"; grep -qxF 'brag-output*/' "$EX" 2>/dev/null || echo 'brag-output*/' >> "$EX"; echo "brag-output*/ is excluded in $EX"; else echo "not a Git repo: nothing to exclude"; fi
-  ```
-
-  It finds the exclude file (in a linked worktree, that is the main repo's `.git/info/exclude`), adds the line only if it isn't there yet, and changes nothing outside a Git repo. Say in the delivery message that you added it.
-- **Changing an existing video** ("change the music", "make the ending shorter", "update the video"): revision mode. Keep the same folder, move the current `brag.mp4`, `brag.jpg`, `brag-plan.md`, `composition-brief.md` and `composition/index.html` into `versions/v<N>/` first, and add a "Changes in v<N+1>" section to the plan.
-- The folder holds everything needed to rebuild the video: plan, brief, change context, privacy terms, credits, the composition, and in `tools/` the inputs of anything generated (score plans, sound-effect commands).
-
-## Creative laws
-
-These apply to every video, whatever the type or tone.
-
-**Hook first.** The first two seconds decide whether anyone keeps watching. Plan the hook before anything else; for a feature it is usually the problem, stated the way the person who hit it would say it.
-
-**Show the real thing.** Rebuild the product's actual UI, copy and flow in HTML with its real colors and fonts, and show it *in use*: typing, clicking, results appearing. Show it in its context (a window, a browser, a laptop screen, a phone), the way its user meets it. Never fill a scene with abstract shapes or generic motion graphics.
-
-**Alive by default.** Whatever naturally moves, moves, without being asked: the logo's wings beat, a radar's sweep turns, numbers count up, charts draw, a scan fills in as it finds things. Build it, list it in the plan, and name it when delivering, so the user can switch any of it off in one sentence.
-
-**Readable.** Pace comes from motion and cuts, never from pulling text away early. A short label needs about 0.8 s fully on screen; a sentence about 0.3 s per word.
-
-**Specific.** It must feel made for this exact project. Use its own words; generic SaaS lines ("streamline your workflow") are banned.
-
-**Claims come from the project or the prompt.** Names, numbers, capabilities and quotes must be traceable to the code, the docs, the change, or the user's request. Tone, jokes, hooks and transitions are free. When a line isn't grounded, quote what the project does say; it is almost always better than the invented line.
-
-**Private stays private unless asked.** No secrets, internal hosts or URLs, real customer or personal data on screen, unless the user explicitly asked for them.
-
-**Sound serves the picture.** Music and effects land on the cuts and the actions; a voice over is always the loudest thing; the finished video sits at −14 LUFS.
-
-**Cover everything.** Every feature, screen, result and request is on screen; a shorter video shows more per scene, never less.
-
-**One continuous world.** No flat single-colour canvas and no hard cuts between product moments: a slow backdrop drawn from the app's colours sits under everything, and the camera, focus pulls and morphs carry every change.
-
-**Every frame postable.** Any frozen frame should look good enough to post.
-
-## Tones
-
-Tones are vocabulary for pacing and style; the prompt picks one in words ("like an Apple keynote" → `polished`, "for the sprint review" → `changelog`, "like a movie trailer" → `cinematic`). Full definitions: [references/tones.md](references/tones.md).
-
-| Tone | Feel | Good for |
-|---|---|---|
-| **`launch`** (default) | Statements that stream in like a model's answer, in the app's own theme, over a slow living backdrop; one lit word flickering through colour; a deep key sound on every typed piece; the product's bare logo coming into focus and opening scenes like an app; the product in its context, a feature tour with title cards, camera moves and morphs; a recap of every feature and an end card (or the logo beside the product's name) | every video, unless the prompt asks for another tone; "OpenAI-style" |
-| `polished` | Serious, elegant, restrained | "like an Apple keynote", premium products |
-| `ai-demo` | Dark, calm keynote; typed prompt → thinking → cited answer | "show it thinking", agent demos |
-| `app-store` | Smooth feature cards | "clean feature cards" |
-| `changelog` | Plain, benefit-first | "for the sprint review", team updates |
-| `cinematic` | Trailer scale | "like a movie trailer" |
-| `default` | Playful, clean, postable | "playful" |
-| `yc-parody` | Deadpan startup launch | absurd projects |
-| `chaotic` | Fast and loud | when the prompt asks for chaos |
-| `deadpan` | Dry, nothing is a joke | understated humor |
-
-**When the prompt says nothing about tone, every video type uses `launch`.** Its writing rules, look, motion, transitions, typing sound and pacing were measured frame by frame from a modern AI launch film, and the way it shows the product (one world over a moving backdrop, the product in its context, a feature tour with title cards, the recap of every feature, the end card) from two current product films: [references/launch-style.md](references/launch-style.md). It takes the app's own theme (light or dark) rather than always white. Its text and transition engine, its kit for animating product screens (`launch-ui.js`) and two working examples (`example.html`, `showcase.html`) are in `assets/launch/`; `scripts/launch_events.cjs` checks the statements' reading time and, with `scripts/typing_track.py`, makes the typing sound.
-
-## Telling the user
-
-When the video is done, say where it is, one sentence on what it does creatively, what it claims (for a feature or change: which PR, open or merged), and that everything on the coverage list is in it. Name the motion you added without being asked. Say plainly that the audio was checked by measurement, not by ear. Report the Docker image and cache as retained resources. Offer to post to a PR only as a command they can run; never post it yourself.
-
-End with **"Want another version?"**: 3–5 ideas chosen for this video (another format for where it will be posted, the next-best tone, a voice over, the quick or the full version, the other theme, its own scene for a feature shown in a quick run), each with the exact sentence to say. Add real product problems you noticed while rebuilding the UI, if any (step-4-deliver.md).
+To change a film that exists, move its `brag.mp4` and `composition/index.html` into `versions/v<N>/`, then edit the composition in place.

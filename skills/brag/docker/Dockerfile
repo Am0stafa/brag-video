@@ -15,7 +15,7 @@
 # host so they can be read like any other file.
 #
 # Build (from the skill directory):
-#   docker build -t brag-tools:0.8.91-r3 docker
+#   docker build -t brag-tools:0.8.91-r4 docker
 # Slow, stable layers come first and the HyperFrames version comes last, so a
 # version bump only rebuilds the final layers.
 
@@ -66,11 +66,12 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then \
 ARG HYPERFRAMES_VERSION=0.8.91
 RUN npm install -g hyperframes@${HYPERFRAMES_VERSION} && npm cache clean --force
 
-# The domain skills /brag reads, matched to this CLI version.
-RUN HOME=/opt/hf-home hyperframes skills update \
-      hyperframes-core hyperframes-animation hyperframes-creative \
-      hyperframes-keyframes hyperframes-cli hyperframes-audio \
-    && test -f /opt/hf-home/.agents/skills/hyperframes-core/SKILL.md
+# Hyperframes' own skills, kept for troubleshooting only: /brag's references and kit cover the
+# build. The registry renamed them (it now ships one "hyperframes" skill plus "hyperframes-cli"), and
+# a missing or renamed skill must never break the image, so this step is allowed to fetch nothing.
+RUN mkdir -p /opt/hf-home/.agents/skills \
+    && (HOME=/opt/hf-home hyperframes skills update hyperframes hyperframes-cli \
+        || echo "hyperframes skills not fetched; /brag does not need them")
 
 # Offline starting points: GSAP, and a blank composition per format. Scaffolding
 # becomes a copy (no network, no EACCES on mounted folders), GSAP loads locally,
@@ -97,7 +98,7 @@ RUN SHELL_PATH=$(find /root/.cache/puppeteer /root/.cache/ms-playwright \
 
 LABEL org.opencontainers.image.title="brag-tools" \
       brag.hyperframes="${HYPERFRAMES_VERSION}" \
-      brag.recipe="r3"
+      brag.recipe="r4"
 
 WORKDIR /work
 ENTRYPOINT ["hf-env"]

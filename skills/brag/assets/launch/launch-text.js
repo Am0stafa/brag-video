@@ -1,6 +1,6 @@
 /* launch-text.js: the text engine of /brag's default "launch" style.
  *
- * Measured frame by frame from a modern AI launch film (see references/launch-style.md):
+ * Measured frame by frame from a modern AI launch film (references/house.md):
  *   - text streams in like a model's output: the first word arrives in token-sized pieces
  *     ("Po", "wer", "ed"), then whole words land 4, 4, 5 frames apart (no fade, no blur);
  *   - the text block glides to stay centred as it grows (exponential ease-out, tau 0.2 s);
@@ -616,15 +616,19 @@
     });
   }
 
-  // "Match on {slot}" / "Horse Tinder for {Riders}" -> [[{w, key}]] per line
+  // "Match on {slot}" / "Horse Tinder for {Riders}" -> [[{w, key, glue}]] per line.
+  // Punctuation right after a key word ("This is {RAQIB}," or "{Scans}:") stays glued to it:
+  // it becomes its own plain chunk with no space before it.
   function parse(lines) {
     return lines.map(function (line) {
       var out = [];
-      var re = /\{([^}]*)\}|(\S+)/g;
+      var re = /\{([^}]*)\}([^\s{]*)|(\S+)/g;
       var m;
       while ((m = re.exec(line))) {
-        if (m[1] !== undefined) out.push({ w: m[1], key: true });
-        else out.push({ w: m[2], key: false });
+        if (m[1] !== undefined) {
+          out.push({ w: m[1], key: true });
+          if (m[2]) out.push({ w: m[2], key: false, glue: true });
+        } else out.push({ w: m[3], key: false });
       }
       return out;
     });
@@ -700,7 +704,7 @@
    *   y          vertical offset of the block centre in px (default 0)
    *   count      [n, total]: a small feature counter ("03 / 17") centred above the statement, the
    *              number in the accent, for a feature tour where each feature has its own title
-   *              (launch-style.md, "The showcase layer"); it arrives with the first word and
+   *              (references/house.md); it arrives with the first word and
    *              leaves with the statement
    */
   function statement(tl, stage, opts) {
@@ -768,7 +772,7 @@
       return block.offsetWidth;
     }
     if (rawLines.length === 1 && !opts.noWrap && plainWidth(rawLines[0]) > maxW) {
-      var toks = rawLines[0].match(/\{[^}]*\}|\S+/g) || [];
+      var toks = rawLines[0].match(/\{[^}]*\}[^\s{]*|\S+/g) || [];
       var best = null;
       for (var cut = 1; cut < toks.length; cut++) {
         var first = toks.slice(0, cut).join(" "), second = toks.slice(cut).join(" ");
@@ -807,7 +811,15 @@
     for (var li = 0; li < lines.length; li++) {
       for (var wi = 0; wi < lines[li].length; wi++) {
         var tok = lines[li][wi];
-        var lead = cur[li].length ? " " : "";
+        var lead = cur[li].length && !tok.glue ? " " : "";
+        if (tok.glue) {
+          // punctuation glued to the key word before it: lands like one more letter, no space
+          cur[li].push({ text: tok.w, key: false, word: wid++, born: t });
+          snapshot(t, { caret: caretOn });
+          emit(t, "letter");
+          t += 2 * FRAME;
+          continue;
+        }
         if (think && typedWords === think.after) {
           snapshot(t, { think: { t0: t } });
           emit(t, "think");
@@ -923,6 +935,9 @@
       states[i].y0 = p.y + (p.y0 - p.y) * Math.exp(-dt / TAU);
     }
     block.innerHTML = "";
+    // how far the block gets past its finished edges while it grows and glides (it starts towards the right)
+    var done = states[states.length - 1], leftmost = done.x, rightmost = done.x + done.w;
+    states.forEach(function (s) { leftmost = Math.min(leftmost, s.x0, s.x); rightmost = Math.max(rightmost, s.x0 + s.w, s.x + s.w); });
 
     // ---- 3. the exit ----
     var cap = size * 0.72;
@@ -1154,7 +1169,8 @@
       else stage.__ltKept = { els: nameEl ? [mk.el, nameEl] : [mk.el], from: markAt };
       if (nameEl) tl.set(nameEl, { visibility: "inherit" }, nameT[0]);
     }
-    var out = { at: at, built: built, exitAt: exitAt, end: end, mark: mk ? mk.el : null, size: size, theme: th };
+    var out = { at: at, built: built, exitAt: exitAt, end: end, mark: mk ? mk.el : null, size: size, theme: th,
+      reach: Math.ceil(rightmost - done.x - done.w) };
     if (mk) {
       out.markAt = markAt;
       out.markX = out.dotX = lcx;
@@ -1170,7 +1186,9 @@
     }
     // for the reading-time check: the words a viewer reads are the final text (a slot's last word)
     var plain = rawLines.join(" ").replace(/\{slot\}/g, slot ? slot[slot.length - 1] : "").replace(/[{}]/g, "");
+    var place = stage.getBoundingClientRect();
     statements.push({ stage: stage, at: at, last: lastT, built: built, exitAt: exitAt, end: out.end, exit: exit,
+      left: place.left + leftmost, right: place.left + rightmost,
       text: rawLines.join(" / "), words: plain.split(/\s+/).filter(Boolean).length });
     return out;
   }
@@ -1179,7 +1197,7 @@
   var READ_AFTER = 1.2;   // seconds after the last word lands (the style's 1.2–1.8 s hold)
   /**
    * timing() -> one row per statement, in time order, checked against the reading rules
-   * (step-2-plan.md, "Reading time"): about 0.3 s a word counted from the first word, and at
+   * (SKILL.md, "Four things hold"): about 0.3 s a word counted from the first word, and at
    * least 1.2 s after the last word lands. A statement is read until the first of: its exit, the
    * next statement on its stage, and a transition that takes its stage away (LaunchMotion). A row
    * is {n, stage, at, last, gone, words, shown, after, need, short, ok, exit, text}; `short` is how
@@ -1202,7 +1220,7 @@
       var short = need - (gone - s.at);
       return { n: i + 1, stage: s.stage.id || s.stage.className || "", at: r3(s.at), last: r3(s.last), gone: r3(gone),
         words: s.words, shown: r3(gone - s.at), after: r3(gone - s.last), need: r3(need), short: r3(Math.max(0, short)),
-        ok: short <= FRAME / 2, exit: s.exit, text: s.text };
+        ok: short <= FRAME / 2, exit: s.exit, left: r3(s.left), right: r3(s.right), text: s.text };
     });
   }
 
@@ -1268,7 +1286,7 @@
 
   /**
    * endcard(tl, stage, {at, name, tagline, cta, url, note, hold, y}) -> {at, end, glyph, markAt}:
-   * the close of the reference product films (launch-style.md, "The showcase layer"). The logo
+   * the close of the reference product films (references/house.md). The logo
    * comes into focus with its glow, large, above the centre; the product's name types in under
    * it word by word with the key sound; then the tagline, the call to action (a pill in the
    * brand colour) beside the site, and a small note come into focus one after another, 0.3 s

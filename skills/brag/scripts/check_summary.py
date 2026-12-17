@@ -4,7 +4,7 @@
 Runs inside the brag-tools image. The raw report is long (every layout finding carries its
 rectangle, selectors and fix hint, and one transition can produce dozens), so read this instead:
 
-  hyperframes check --json > ../tools/check.json            (runtime-docker.md has the docker form)
+  hyperframes check --json > ../tools/check.json
   python3 check_summary.py tools/check.json [--events tools/launch-events.json]
       [--code content_overlap] [--at 18-19] [--all]
 
@@ -60,6 +60,44 @@ def span(m):
     return f"{m['t0']:.2f} s" if m["t1"] - m["t0"] < 0.005 else f"{m['t0']:.2f}–{m['t1']:.2f} s"
 
 
+def read(path):
+    """The report, without what isn't a fault; and a line for each kind of thing left out.
+
+    Chrome's WebGL driver complains whenever a screenshot reads the canvas back. Every composition with a
+    WebGL scene gets a few of these, and nothing in it can change that. And a typed statement's lines sit
+    1.3 of the type size apart: in a typeface with tall line boxes (Besley, Recoleta) the boxes of its own
+    words touch, which the check calls an overlap, though no letter does."""
+    raw = open(path, encoding="utf-8").read()
+    d = json.loads(raw[raw.index("{"):])  # tolerate a log line before the JSON
+    left = []
+
+    def drop(part, test, why):
+        sec = d.get(part) or {}
+        out = [f for f in sec.get("findings", []) if test(f)]
+        if not out:
+            return
+        sec["findings"] = [f for f in sec["findings"] if f not in out]
+        for sev in ("error", "warning", "info"):
+            n = sum(1 for f in out if f.get("severity") == sev)
+            sec[sev + "Count"] = max(0, sec.get(sev + "Count", 0) - n)
+        left.append(f"{len(out)} {why}")
+
+    def parent(sel):
+        return (sel or "").rsplit(" > ", 1)[0]
+    drop("runtime", lambda f: f.get("severity") == "warning" and "GL Driver Message" in (f.get("message") or "") and "ReadPixels" in f["message"],
+         "WebGL driver messages about reading the canvas back left out: they are harmless")
+    drop("layout", lambda f: f.get("code") == "content_overlap" and "data-word" in (f.get("dataAttributes") or {})
+         and parent(f.get("selector")) == parent(f.get("containerSelector")) != "",
+         "overlaps between the lines of one typed statement left out: only their line boxes touch")
+    if left:
+        d["ok"] = d.get("ok") or not any((d.get(p) or {}).get("errorCount", 0) for p in PARTS)
+    return d, left
+
+
+def errors_in(d):
+    return sum((d.get(p) or {}).get("errorCount", 0) for p in PARTS)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("report", help="the output of hyperframes check --json")
@@ -68,8 +106,7 @@ def main():
     ap.add_argument("--at", help="only findings from A to B seconds, e.g. 18-19")
     ap.add_argument("--all", action="store_true", help="list every finding of every moment")
     a = ap.parse_args()
-    raw = open(a.report, encoding="utf-8").read()
-    d = json.loads(raw[raw.index("{"):])  # tolerate a log line before the JSON
+    d, left = read(a.report)
     wins = windows(a.events)
     t_lo, t_hi = (float(x) for x in a.at.split("-", 1)) if a.at else (None, None)
 
@@ -79,6 +116,8 @@ def main():
     version = d.get("_meta", {}).get("version", "?")
     print(f"check: {'ok' if d.get('ok') else 'FAILED'} · hyperframes {version} · {errors} errors, "
           f"{warnings} warnings, {infos} info")
+    for why in left:
+        print(f"({why})")
 
     for part in PARTS:
         sec = d.get(part)

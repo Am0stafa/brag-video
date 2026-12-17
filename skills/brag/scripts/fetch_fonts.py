@@ -9,7 +9,8 @@ a Google font, fetch it with this script:
   python3 fetch_fonts.py --font "Inter:400,600" --font "IBM Plex Mono:400,500" \
       --out composition/assets/fonts [--subset latin,latin-ext]
 
-For a variable font you can give a range: --font "Inter:400..700".
+For a variable font you can give a range: --font "Inter:400..700", and for another axis Google's own
+form: --font "Special Gothic:wdth,wght@75..125,400..700".
 Writes the .woff2 files and <out>/fonts.css, and prints the same @font-face rules
 with paths relative to composition/. Paste them into the composition's own <style>:
 Hyperframes' checker only sees in-file @font-face rules and warns about a linked
@@ -24,6 +25,7 @@ A static family keeps one file and one rule per weight.
 import argparse
 import os
 import re
+import urllib.error
 import urllib.request
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -38,7 +40,9 @@ def get(url):
 
 def css_url(family, weights):
     fam = family.strip().replace(" ", "+")
-    if ".." in weights:
+    if "@" in weights:      # Google's own form, for other axes: "Special Gothic:wdth,wght@75..125,400..700"
+        axis = weights.strip()
+    elif ".." in weights:
         axis = f"wght@{weights}"
     else:
         ws = sorted({int(w) for w in weights.split(",") if w.strip()})
@@ -59,6 +63,7 @@ def faces(css, keep):
             "weights": [int(w) for w in re.search(r"font-weight:\s*([^;]+);", block).group(1).split()],
             "style": re.search(r"font-style:\s*([^;]+);", block).group(1).strip(),
             "urange": urange.group(1).strip() if urange else None,
+            "stretch": (re.search(r"font-stretch:\s*([^;]+);", block) or [None, "100%"])[1].strip(),
         })
     return out
 
@@ -80,7 +85,14 @@ def main():
         # Google lists a variable font once per requested weight, every time with the same file:
         # group the blocks by file, and give each file one rule covering all its weights
         groups = {}
-        for f in faces(get(css_url(family, weights or "400")).decode("utf-8"), keep):
+        try:
+            css = get(css_url(family, weights or "400")).decode("utf-8")
+        except urllib.error.HTTPError:
+            raise SystemExit(f"Google Fonts has no \"{family}\" at {weights or '400'}: check the name and its weights on fonts.google.com "
+                             "(a range such as 400..700 only works for a variable font)")
+        except urllib.error.URLError as e:
+            raise SystemExit(f"could not reach Google Fonts ({e.reason}): try again")
+        for f in faces(css, keep):
             groups.setdefault((f["style"], f["subset"], f["url"]), []).append(f)
         variable = set()
         for (style, subset, url), fs in groups.items():
@@ -97,7 +109,8 @@ def main():
                 count += 1
             urange = fs[0]["urange"]
             rules.append(f"@font-face {{ font-family: '{family}'; font-style: {style}; font-weight: {weight}; "
-                         f"font-display: block; src: url('{name}') format('woff2');"
+                         + (f"font-stretch: {fs[0]['stretch']}; " if fs[0]["stretch"] != "100%" else "")
+                         + f"font-display: block; src: url('{name}') format('woff2');"
                          + (f" unicode-range: {urange};" if urange else "") + " }")
         if variable:
             notes.append(f"{family} is a variable font: one file covers weights {', '.join(sorted(variable))}, "

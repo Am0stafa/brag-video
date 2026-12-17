@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- The house look's before and after (references/house.md), built with
+     launch-tour.js. The PR is fictional: "#42 Saved filters survive a reload" in an app called Ledger.
+
+     The shape: the problem as a statement → the old screen in its frame, with the friction shown
+     (the filters vanish on reload) → a title card → the same frame, a divider sweeping from before to
+     after and holding on the split → the new behaviour in use → the close with the PR number.
+     Both versions of the screen are built from the code at the PR's two points; only the change moves. -->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/launch/launch.css" />
+    <link rel="stylesheet" href="assets/launch/tour.css" />
+    <script src="assets/launch/launch-text.js"></script>
+    <script src="assets/launch/launch-motion.js"></script>
+    <script src="assets/launch/launch-ui.js"></script>
+    <script src="assets/launch/launch-tour.js"></script>
+    <style>
+      /* fonts:begin */
+      /* fonts:end */
+      :root { --lt-font: "Geist", sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #f6f7fb; }
+      #root { position: relative; width: 100%; height: 100%; }
+      #world, .scene { position: absolute; inset: 0; overflow: hidden; }
+      #view { position: absolute; inset: 0; }
+      #browser { left: 320px; top: 150px; width: 1280px; height: 760px; }
+      #browser .lu-url { display: flex; align-items: center; padding: 0 10px; color: #475467; font-size: 12.5px; }
+      #cmp { position: absolute; inset: 0; }
+      /* a light product: its own tokens */
+      .tk-app { --tk-font: "Geist", sans-serif; --tk-bg: #ffffff; --tk-surface: #ffffff; --tk-sunken: #f6f7fb; --tk-hover: #eef1f6;
+        --tk-border: #e4e7ec; --tk-border2: #d0d5dd; --tk-ink: #101828; --tk-soft: #344054; --tk-muted: #5d6b80;
+        --tk-brand: #0e7a5a; --tk-brand-ink: #0b6b4f; --tk-brand-soft: #e6f4ef; }
+      .chips { display: flex; gap: 8px; padding: 12px 24px; height: 58px; align-items: center; }
+      .chip { height: 30px; padding: 0 12px; border-radius: 999px; background: #e6f4ef; color: #0b6b4f; font-size: 13px; display: flex; align-items: center; border: 1px solid #b7e0d2; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="20.7" data-width="1920" data-height="1080">
+      <div id="world">
+        <div id="sOpen" class="lt-stage"></div>
+        <div id="sApp" class="scene">
+          <div id="view" data-layout-allow-overflow>
+            <div id="browser" class="lu-browser lu-light">
+              <div class="lu-bar"><i></i><i></i><i></i><div class="lu-url"><span id="url">ledger.example/invoices</span></div></div>
+              <div class="lu-body"><div id="cmp"></div></div>
+            </div>
+          </div>
+        </div>
+        <div id="sTitle" class="lt-stage lt-over"></div>
+        <div id="sEnd" class="lt-stage"></div>
+      </div>
+      <!-- sound:begin -->
+      <!-- sound:end -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      const $ = (id) => document.getElementById(id);
+      const { table, badge, stack } = LaunchTour.ui;
+      const LOGO = '<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="8" width="32" height="32" rx="8" stroke="#0e7a5a" stroke-width="4"/><path class="tick" d="M16 25l6 6 11-13" stroke="#0e7a5a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+      // one screen, in two versions: `after` differs only where the PR changed it
+      const rows = [["INV-2041", "Northwind", badge("Overdue", "err")], ["INV-2038", "Globex", badge("Overdue", "err")], ["INV-2035", "Initech", badge("Overdue", "err")]];
+      const screen = (v) => `<div class="tk-app" id="${v}"><div class="tk-ph"><div class="tk-h1">Invoices</div><div class="tk-sub">Accounts receivable</div>
+          <div class="tk-act">${v === "after" ? `<span class="tk-btn2" id="svBtn">Saved views</span>` : ""}<span class="tk-btn2" id="${v}Reload">Reload</span></div></div>
+          <div class="chips">${v === "before" ? stack(`<span class="chip">Status: Overdue</span><span class="chip" style="margin-left:8px">Owner: Maya</span>`, `<span class="tk-muted" style="font-size:13px; line-height:30px">No filters</span>`, "bfOn", "bfOff")
+            : `<span class="chip">Status: Overdue</span><span class="chip">Owner: Maya</span>`}</div>
+          ${table([["Invoice", "200px"], ["Customer", "260px"], ["Status", "1fr"]], rows, { id: v + "Tbl" })}
+          ${v === "after" ? `<div class="tk-pop" id="svPop" style="right:150px; top:62px; width:220px"><div class="lu-select tk-osel" id="svSel"></div><div class="tk-opt" id="sv0">Overdue, mine</div><div class="tk-opt" id="sv1">Due this week</div></div>` : ""}</div>`;
+
+      function build() {
+        const L = window.LaunchText, M = window.LaunchMotion, U = window.LaunchUI, F = 1 / 30;
+        $("cmp").innerHTML = screen("before") + screen("after");
+        const world = $("world"), open = $("sOpen"), appScene = $("sApp"), view = $("view");
+        U.ellipsis(view);
+        L.theme({ bg: "#f6f7fb", ink: "#101828", accent: "#0e7a5a", backdrop: "aurora", mark: { name: "Ledger", color: "#0e7a5a", svg: LOGO } });
+        L.music({ bpm: 120 });
+        L.backdrop(tl, world);
+
+        // 1. the problem, in the user's words, then the old screen
+        const p = L.statement(tl, open, { at: 0.4, lines: ["Every reload {wiped}", "your invoice filters."], hold: 1.5 });
+        const f = M.focus(tl, { at: p.end, from: open, to: appScene });
+        const T = LaunchTour.create(tl, { view, scene: appScene, titles: $("sTitle"), frame: { x: 320, y: 150, w: 1280, h: 760 }, url: $("url") });
+        T.url(0, "ledger.example/invoices");
+        // 2. before: the friction, shown, held a little longer than comfortable
+        let u = f.end + 0.3;
+        // the whole page stays in view for the click, then the camera goes to where it hurts
+        T.cursor([{ t: u, at: [1300, 420] }, { t: u + 0.6, at: $("beforeReload"), click: true }]);
+        U.swap(tl, $("bfOn"), $("bfOff"), u + 0.75);
+        T.cam(u + 0.9, $("bfOff"), 1.9, 0.6);
+        T.home(u + 2.9);
+        T.t = u + 3.6;
+        // 3. the change, named, then the same frame sweeping from before to after
+        T.chapter(["Now your filters {stay}."], (u) => {
+          // the change sits on the left (the filter chips), so the camera frames it and the divider
+          // sweeps straight across; on a change spread over the width, split: 0.5 holds both halves
+          // aim at the left part of the row, where the chips are (a whole-row target centres on empty space)
+          const chips = T.at($("before").querySelector(".chips"), 0.2, 0.5);
+          T.cam(u, [chips.x, chips.y], 1.7, 0.5);
+          // labels default to the bottom of the screen; with the camera pushed in, put them where the
+          // frame has room (here the empty band under the table)
+          const c = LaunchTour.compare(tl, { at: u + 0.6, before: $("before"), after: $("after"), dur: 1.6, labelTop: 380 });
+          T.home(c.end + 0.6);
+          // 4. after, in use: the new saved views
+          T.cursor([{ t: c.end + 1.3, at: [1250, 520] }, { t: c.end + 1.8, at: $("svBtn"), click: true }, { t: c.end + 2.5, at: $("sv1"), click: true }]);
+          T.pop($("svPop"), c.end + 1.85, c.end + 2.75, { under: [$("afterTbl")] });
+          U.select(tl, $("svSel"), [{ t: 0, at: $("sv0") }, { t: c.end + 2.3, at: $("sv1") }]);
+          T.cam(c.end + 1.7, $("svPop"), 1.7, 0.5);
+          T.home(c.end + 3.2);
+          return c.end + 3.8;
+        }, { count: false });
+        const tourEnd = T.finish();
+        U.sample(appScene);
+
+        // 5. the close: the feature's name, the PR, its state
+        const e = M.focus(tl, { at: tourEnd, from: appScene, to: $("sEnd") });
+        const card = L.endcard(tl, $("sEnd"), { at: e.end + 0.1, tagline: "Saved filters survive a reload.", note: "#42 · in review", hold: 2 });
+        if (card.glyph) tl.fromTo(card.glyph.querySelector(".tick"), { attr: { "stroke-dasharray": "30 30", "stroke-dashoffset": 30 } }, { attr: { "stroke-dashoffset": 0 }, duration: 0.6, ease: "power2.out", immediateRender: false }, card.markAt);
+        window.__timelines["main"] = tl;
+      }
+      document.fonts.ready.then(build);
+    </script>
+  </body>
+</html>

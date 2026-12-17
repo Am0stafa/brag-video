@@ -1,6 +1,6 @@
 /* launch-motion.js: the scene transitions and camera moves of /brag's "launch" style.
  *
- * Measured frame by frame from a modern AI launch film (see references/launch-style.md), and
+ * Measured frame by frame from a modern AI launch film (references/house.md), and
  * made /brag's own where the film has a signature (its colour-cycling dot is never used):
  *   open    the product's icon opens into the next scene the way an app opens: a rounded
  *           rectangle grows from the icon to the full frame, its corners flattening (0.45 s);

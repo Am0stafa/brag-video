@@ -1,0 +1,4 @@
+{ "music": { "bpm": 120, "chords": ["Dm9", "Bbmaj7", "F/A", "C"], "arp": "skip", "drums": "half", "style": "pulse",
+    "sections": [ { "start": 0, "energy": 0, "role": "hook" }, { "start": 2.1, "energy": 2 }, { "start": 5, "energy": 1, "role": "resolve" } ],
+    "hits": [ { "t": 2, "kind": "impact" } ] },
+  "effects": [ { "src": "ui/click2", "t": [2.0, 3.1], "volume": 0.5 } ] }

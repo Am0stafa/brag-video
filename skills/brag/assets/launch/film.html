@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- A film with a world of its own. Everything visible here is a placeholder to replace: the colours,
+     the typeface, the words and the drawing. What stays is the shape: the root with its length, the
+     sound block, and one Film() call that draws every frame from its time (film.js has the rest). -->
+<html lang="en" data-resolution="landscape">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="assets/vendor/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/launch/launch.css" />
+    <script src="assets/launch/launch-text.js"></script>
+    <script src="assets/launch/launch-ui.js"></script>
+    <script src="assets/launch/film.js"></script>
+    <style>
+      /* fonts:begin */
+      /* fonts:end */
+      :root { --lt-font: sans-serif; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #101014; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      #world { position: absolute; left: 0; top: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
+      <canvas id="world"></canvas>
+      <!-- sound:begin -->
+      <!-- sound:end -->
+    </div>
+    <script>
+      Film({ bg: "#101014", ink: "#ffffff", accent: "#ffb02e", palette: ["#ffb02e", "#4cc9f0", "#f72585"], bpm: 120 }, async (film) => {
+        const c = film.canvas("world");
+        film.say({ at: 0.4, lines: ["The words are {typed}."], left: 120, top: 110, size: 88, exit: "none" });
+        film.draw((t) => {
+          c.fillStyle = "#4cc9f0";
+          c.fillRect(120, film.h - 180, (film.w - 240) * Film.at(t, 0, film.dur, "inOut"), 8);
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -14,6 +14,11 @@ and needs no licence; the same seed gives the same file.
   python3 make_sfx.py shimmer   --out shine.wav  [--notes 76,79,84 --dur 2.0]
   python3 make_sfx.py wingbeats --out wings.wav  [--count 4 --gap 0.3]
   python3 make_sfx.py glitch    --out glitch.wav [--dur 0.3]
+  python3 make_sfx.py hum       --out hum.wav    [--dur 4 --freq 90 --flutter 0.2]   a motor, a lamp, a room
+  python3 make_sfx.py crackle   --out fire.wav   [--dur 3 --density 30]               fire, static, frost
+  python3 make_sfx.py scribble  --out pen.wav    [--dur 0.8 --strokes 5]              a pen or a pencil
+  python3 make_sfx.py bleep     --out bleep.wav  [--dur 0.4 --freq 1000]              a censor's tone
+  python3 make_sfx.py whistle   --out whistle.wav [--dur 0.7 --from 1200 --to 1900]   somebody looking innocent
 
 Common options: --seed N (default 11), --peak 0.89.
 Use: whoosh for moves and wipes, riser into a reveal, boom/impact for a logo or
@@ -156,6 +161,54 @@ def glitch(rng, dur):
     return np.stack([y, np.roll(y, 37)], axis=1)
 
 
+def band(x, lo, hi):
+    return signal.sosfilt(signal.butter(2, [lo, min(hi, SR / 2 - 100)], "bandpass", fs=SR, output="sos"), x)
+
+
+def edges(y, up=0.02, down=0.05):
+    n, a, b = len(y), int(up * SR), int(down * SR)
+    e = np.ones(n)
+    e[:a] = np.linspace(0, 1, a)
+    e[n - b:] = np.linspace(1, 0, b)
+    return y * e
+
+
+def hum(rng, dur, freq, flutter):
+    t = np.arange(int(dur * SR)) / SR
+    y = sum(a * np.sin(2 * np.pi * freq * k * t + k) for k, a in ((1, 1.0), (2, 0.55), (3, 0.3), (5, 0.12)))
+    y = y * (1 + flutter * np.sin(2 * np.pi * 23 * t)) + 0.5 * band(rng.standard_normal(len(t)), 700, 2600) * (0.5 + flutter)
+    return stereo(edges(y, 0.08, 0.12))
+
+
+def crackle(rng, dur, density):
+    n = int(dur * SR)
+    bed = signal.sosfilt(signal.butter(2, 500, "low", fs=SR, output="sos"), rng.standard_normal((n, 2)), axis=0) * 0.12
+    for _ in range(max(1, int(dur * density))):
+        i, m = int(rng.uniform(0, max(1, n - 900))), int(rng.uniform(60, 800))
+        snap = band(rng.standard_normal(m), 900, 7000) * np.exp(-np.arange(m) / (m / 5)) * rng.pareto(2.5)
+        bed[i:i + m] += stereo(np.clip(snap, -4, 4), float(rng.uniform(-0.8, 0.8)))
+    return np.stack([edges(bed[:, 0], 0.05, 0.2), edges(bed[:, 1], 0.05, 0.2)], axis=1)
+
+
+def scribble(rng, dur, strokes):
+    n = int(dur * SR)
+    t, y = np.arange(n) / SR, band(rng.standard_normal(n), 1800, 6500)
+    speed = np.abs(np.sin(np.pi * strokes * t / dur)) ** 0.7
+    return stereo(edges(y * (0.15 + speed) * (1 + 0.3 * rng.standard_normal(n)), 0.01, 0.04), 0.15)
+
+
+def bleep(rng, dur, freq):
+    t = np.arange(int(dur * SR)) / SR
+    return stereo(edges(np.sin(2 * np.pi * freq * t) + 0.12 * np.sin(2 * np.pi * 2 * freq * t), 0.004, 0.006))
+
+
+def whistle(rng, dur, f0, f1):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = f0 + (f1 - f0) * np.sin(np.pi * t / dur) + 12 * np.sin(2 * np.pi * 5.5 * t)
+    return stereo(edges(np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.12 * band(rng.standard_normal(n), f0 * 0.9, f1 * 1.2), 0.05, 0.12), 0.1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="kind", required=True)
@@ -182,6 +235,11 @@ def main():
     add("shimmer", **{"--notes": (str, "76,79,84"), "--dur": (float, 2.0)})
     add("wingbeats", **{"--count": (int, 4), "--gap": (float, 0.3)})
     add("glitch", **{"--dur": (float, 0.3)})
+    add("hum", **{"--dur": (float, 4.0), "--freq": (float, 90), "--flutter": (float, 0.2)})
+    add("crackle", **{"--dur": (float, 3.0), "--density": (float, 30)})
+    add("scribble", **{"--dur": (float, 0.8), "--strokes": (int, 5)})
+    add("bleep", **{"--dur": (float, 0.4), "--freq": (float, 1000)})
+    add("whistle", **{"--dur": (float, 0.7), "--from": (float, 1200), "--to": (float, 1900)})
     a = ap.parse_args()
     rng = np.random.default_rng(a.seed)
     v = vars(a)
@@ -201,6 +259,16 @@ def main():
         st = shimmer(rng, [int(x) for x in a.notes.split(",")], a.dur)
     elif a.kind == "wingbeats":
         st = wingbeats(rng, a.count, a.gap)
+    elif a.kind == "hum":
+        st = hum(rng, a.dur, a.freq, a.flutter)
+    elif a.kind == "crackle":
+        st = crackle(rng, a.dur, a.density)
+    elif a.kind == "scribble":
+        st = scribble(rng, a.dur, a.strokes)
+    elif a.kind == "bleep":
+        st = bleep(rng, a.dur, a.freq)
+    elif a.kind == "whistle":
+        st = whistle(rng, a.dur, v["from"], a.to)
     else:
         st = glitch(rng, a.dur)
     peak = np.abs(st).max()
