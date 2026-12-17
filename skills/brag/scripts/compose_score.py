@@ -27,7 +27,8 @@ Plan (all fields except duration and sections are optional):
     "key": "A", "mode": "minor",          # or "major"
     "style": "pulse",        # pulse | cinematic | warm | minimal (voiceover bed)
     "chords": ["Am7", "F", "C", "G"],     # a bar each, round and round (default: a loop in the key);
-                                          # a section can have its own "chords", "arp" and "drums"
+                                          # a section can have its own "chords", "arp" and "drums",
+                                          # and a "gain" in dB (-3 turns it down)
     "arp": "wave",           # wave | up | down | broken | rock | skip | pulse, steps ([0, 2, null, 3]), or false
     "drums": "four",         # four on the floor | half time | none
     "seed": 1,
@@ -165,7 +166,7 @@ class Score:
                     # the tables above are written in A minor / C major and moved by `off`: undo that here
                     out.append(([n - self.off for n in c[0]], c[1] - self.off, [n - self.off for n in c[2]], c[3] - self.off))
                 self.progressions[where] = out
-        known = {"start", "end", "energy", "role", "chords", "arp", "drums"}
+        known = {"start", "end", "energy", "role", "chords", "arp", "drums", "gain"}
         for sec in plan["sections"]:
             if set(sec) - known:
                 sys.exit(f"the section at {sec['start']:g} s has {', '.join(sorted(set(sec) - known))}: a section takes {', '.join(sorted(known))}")
@@ -770,6 +771,8 @@ def main():
     for a, b in zip(secs, secs[1:]):
         if abs(a["end"] - b["start"]) > 1e-3:
             sys.exit(f"sections must be contiguous: {a['end']} != {b['start']}")
+    # a section turned up or down, in dB, is a duck window of its own
+    plan["duck"] = list(plan.get("duck") or []) + [{"start": x["start"], "end": x["end"], "db": x["gain"]} for x in secs if x.get("gain")]
     score = Score(plan)
     score.compose()
     mix, (integrated, tp, lra) = master(score.mix(), float(plan.get("target_lufs", -14.0)))

@@ -18,7 +18,7 @@
  *   <h1 data-read>It writes the <span>music</span> last.</h1>
  *
  * Those get the same table, measured from the page: the timeline is stepped every 0.1 s, "start" is
- * when any of the text shows, "last word" when all of it does (every part at 90% opacity or more,
+ * when any of the text shows, "last word" when all of it does (every part as solid as it ever gets,
  * inside the frame, typed text complete), "gone" when part of it leaves again. The longest showing
  * counts. It sees opacity, visibility, place and typed text; text drawn on a canvas or revealed by a
  * clip or a mask has no such state, so time that by the same rule yourself.
@@ -94,25 +94,23 @@ function readMarked(step) {
   const marked = Array.from(document.querySelectorAll("[data-read]")).map((el) => ({ el, samples: [] }));
   if (!marked.length) return [];
   const range = document.createRange();
+  // every piece of text in the element, with how solid it is and whether it is in the frame
   function state(el) {
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let n, any = false, all = true, seen = false;
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), bits = [];
+    let n;
     while ((n = walk.nextNode())) {
       if (!n.textContent.trim()) continue;
-      seen = true;
       let op = 1;
       for (let c = n.parentElement; c; c = c.parentElement) op *= +getComputedStyle(c).opacity;
       if (getComputedStyle(n.parentElement).visibility !== "visible") op = 0;
       range.selectNodeContents(n);
       const r = range.getBoundingClientRect();
       const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
-      const inside = r.width > 0 && r.height > 0 && x >= 0 && x <= W && y >= 0 && y <= H;
-      if (inside && op >= 0.5) any = true;
-      if (!inside || op < 0.9) all = false;
+      bits.push({ op, inside: r.width > 0 && r.height > 0 && x >= 0 && x <= W && y >= 0 && y <= H, text: n.textContent.trim().slice(0, 40) });
     }
     // innerText follows the layout, so lines in separate blocks don't run together into one word
     const text = (el.innerText !== undefined ? el.innerText : el.textContent).replace(/\s+/g, " ").trim();
-    return { any: any, all: all && seen, text: text };
+    return { bits, text };
   }
   for (let i = 0; i * step <= dur + 1e-6; i++) {
     const t = Math.min(dur, i * step);
@@ -123,25 +121,36 @@ function readMarked(step) {
   const r3 = (v) => Math.round(v * 1000) / 1000;
   const rows = marked.map((m) => {
     const full = m.samples.reduce((a, s) => (s.text.length > a.length ? s.text : a), "");
+    // a line styled at 80% is whole at 80%: each piece is judged against the most solid it ever gets
+    const most = [], ever = [];
+    m.samples.forEach((s) => s.bits.forEach((b, k) => { if (b.inside) { most[k] = Math.max(most[k] || 0, b.op); } ever[k] = ever[k] || b.inside; }));
+    const shown = (b, k, part) => b.inside && b.op >= 0.3 && b.op >= part * (most[k] || 1);
     let best = null, start = null, last = null;
     const close = (gone) => {
       if (start !== null && last !== null && (!best || gone - last > best.gone - best.last)) best = { at: start, last: last, gone: gone };
       last = null;
     };
     m.samples.forEach((s) => {
-      const whole = s.all && s.text === full;
+      const whole = s.bits.length > 0 && s.text === full && s.bits.every((b, k) => shown(b, k, 0.9));
       if (last !== null && !whole) close(s.t);
-      if (!s.any) start = null;
+      if (!s.bits.some((b, k) => shown(b, k, 0.5))) start = null;
       else if (start === null) start = s.t;
       if (whole && last === null) last = s.t;
     });
     close(dur);
+    let why = "";
+    if (!best) {
+      const bits = m.samples.reduce((a, s) => (s.bits.length > a.length ? s.bits : a), []);
+      const lost = bits.findIndex((b, k) => !ever[k]), faint = bits.findIndex((b, k) => ever[k] && (most[k] || 0) < 0.3);
+      why = lost >= 0 ? `"${bits[lost].text}" is never in the frame` : faint >= 0 ? `"${bits[faint].text}" never gets past ${Math.round(100 * (most[faint] || 0))}% opacity`
+        : "its parts are never all shown at the same time";
+    }
     const n = words(full), at = best ? best.at : 0;
     const need = best ? Math.max(READ_WORD * n, best.last - at + READ_AFTER) : Math.max(READ_WORD * n, READ_AFTER);
-    const shown = best ? best.gone - at : 0;
-    return { at: r3(at), last: r3(best ? best.last : 0), gone: r3(best ? best.gone : 0), words: n, shown: r3(shown),
-      after: r3(best ? best.gone - best.last : 0), need: r3(need), short: r3(Math.max(0, need - shown)),
-      ok: !!best && need - shown <= step + 1e-6, never: !best, text: full };
+    const there = best ? best.gone - at : 0;
+    return { at: r3(at), last: r3(best ? best.last : 0), gone: r3(best ? best.gone : 0), words: n, shown: r3(there),
+      after: r3(best ? best.gone - best.last : 0), need: r3(need), short: r3(Math.max(0, need - there)),
+      ok: !!best && need - there <= step + 1e-6, never: !best, why: why, text: full };
   });
   return rows.sort((a, b) => a.at - b.at).map((r, i) => Object.assign({ n: i + 1 }, r));
 }

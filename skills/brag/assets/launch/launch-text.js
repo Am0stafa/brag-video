@@ -935,6 +935,9 @@
       states[i].y0 = p.y + (p.y0 - p.y) * Math.exp(-dt / TAU);
     }
     block.innerHTML = "";
+    // how far the block gets past its finished edges while it grows and glides (it starts towards the right)
+    var done = states[states.length - 1], leftmost = done.x, rightmost = done.x + done.w;
+    states.forEach(function (s) { leftmost = Math.min(leftmost, s.x0, s.x); rightmost = Math.max(rightmost, s.x0 + s.w, s.x + s.w); });
 
     // ---- 3. the exit ----
     var cap = size * 0.72;
@@ -1166,7 +1169,8 @@
       else stage.__ltKept = { els: nameEl ? [mk.el, nameEl] : [mk.el], from: markAt };
       if (nameEl) tl.set(nameEl, { visibility: "inherit" }, nameT[0]);
     }
-    var out = { at: at, built: built, exitAt: exitAt, end: end, mark: mk ? mk.el : null, size: size, theme: th };
+    var out = { at: at, built: built, exitAt: exitAt, end: end, mark: mk ? mk.el : null, size: size, theme: th,
+      reach: Math.ceil(rightmost - done.x - done.w) };
     if (mk) {
       out.markAt = markAt;
       out.markX = out.dotX = lcx;
@@ -1182,7 +1186,9 @@
     }
     // for the reading-time check: the words a viewer reads are the final text (a slot's last word)
     var plain = rawLines.join(" ").replace(/\{slot\}/g, slot ? slot[slot.length - 1] : "").replace(/[{}]/g, "");
+    var place = stage.getBoundingClientRect();
     statements.push({ stage: stage, at: at, last: lastT, built: built, exitAt: exitAt, end: out.end, exit: exit,
+      left: place.left + leftmost, right: place.left + rightmost,
       text: rawLines.join(" / "), words: plain.split(/\s+/).filter(Boolean).length });
     return out;
   }
@@ -1214,7 +1220,7 @@
       var short = need - (gone - s.at);
       return { n: i + 1, stage: s.stage.id || s.stage.className || "", at: r3(s.at), last: r3(s.last), gone: r3(gone),
         words: s.words, shown: r3(gone - s.at), after: r3(gone - s.last), need: r3(need), short: r3(Math.max(0, short)),
-        ok: short <= FRAME / 2, exit: s.exit, text: s.text };
+        ok: short <= FRAME / 2, exit: s.exit, left: r3(s.left), right: r3(s.right), text: s.text };
     });
   }
 

@@ -57,12 +57,13 @@ docker run --rm -v "$OUT/source":/src -v "$OUT/tools":/out -w /src rust:1-slim s
   language, a bounded job (`timeout 900`) and the smallest real input that shows the claim: the
   project's own repository, its test data, one well-known repository of middling size. If the real
   thing needs a download of hundreds of megabytes, the published numbers already tell that story; film
-  a small run for its output and quote those for the scale. Never sit and wait for it.
+  a small run for its output and quote those for the scale. Installing packages in the container
+  (`apt-get`) can take longer than the run: pick an image that has what you need. Never sit and wait for it.
 - Thousands of files are slow through a folder shared with the Mac: keep them in a Docker volume with a
   label of yours, and remove it at the end.
 - Keep the raw output in `tools/` and draw from that file, so the film can't drift from the run.
-- For a web app, its own dev server or Storybook in a container, and a script with the image's Chrome
-  (`b run node …`), gives real pages to rebuild or photograph.
+- For a web app or a project with a site, `b shot` photographs its pages: the live site, a folder of HTML, or
+  its own dev server running in a container (build.md).
 - A measurement belongs to the machine it was made on. Yours ran in a container on this laptop; the
   project's own published numbers usually say it better. Show one or the other, with its conditions
   in a small line, and never mix the two in one comparison.

@@ -21,7 +21,11 @@ Film({ bg: "#f3ead9", ink: "#1d2a24", accent: "#b23a12", palette: ["#b23a12", "#
 
 DOM and SVG work as well as canvas: tween them on `film.tl` (GSAP), or set their styles inside
 `film.draw`. Canvas for many things, DOM for type and the product's own screens. Code can live in more
-files beside `index.html`; load them with `<script src>`.
+files beside `index.html`, the `Film()` call included; load them with `<script src>`.
+
+Already there, so don't write them again: `Film.keys` (values through keyframes), `Film.spring`, `Film.lens`
+(a camera that flies from one line to all of a flat world and back), `Film.eye` (a camera in space),
+`Film.grain` and `Film.glow` (paper, light), `Film.rand` and `Film.noise`, `film.cursor` (a mouse that clicks).
 
 ## The typed words
 
@@ -32,15 +36,19 @@ files beside `index.html`; load them with `<script src>`.
   `slot: ["csv", "pdf", "json"]` cycles through candidates and keeps the last.
 - **Where:** `left` (or `right`, or `center`) and `top` (or `bottom`, or `middle`) in px say where the
   finished words sit. They start towards the middle of that place and glide into it as they grow, which is
-  the style. Give every statement the same `left` and they share an edge. `box: [x, y, w, h]` instead keeps
-  them in the middle of an area. `into: element` puts them inside something of yours, a sign or a tilted screen.
+  the style. Give every statement the same `left` and they share an edge. While it grows a line gets past
+  its finished right edge, by `reach` px (often the width of a word): leave that room before a picture beside
+  it. `box: [x, y, w, h]` instead keeps them in the middle of an area. `into: element` puts them inside
+  something of yours, a sign or a tilted screen. They sit on layer 10 (`z` changes it); a canvas of yours with
+  a higher `z-index` passes over them.
 - **How long:** `hold` (seconds once whole, default 1.4) or `until` (a moment). `exit`: `cut` (default), `none`
   (stays to the end, or until the next in the same `box`), `dim`, `slide`, `blur`, `mark` (condenses into the
   logo, with `mark: { svg }` given to `Film()`).
 - **Colours** are fitted to the `bg` given to `Film()`: give it the colour that is really behind the words.
   Over another ground, `theme: { bg, ink, accent, palette, backdrop: "flat" }` on that statement.
-- Typing takes time: four words and a short lit word about two seconds, seven words about two and a half.
-  Write the words first and hang the picture on their times (`a.built`, `a.end`). Lines are 1.3 of the size apart.
+- **How fast:** a word lands every 0.14 s and the lit word's letters every 0.07 s, so four words take about
+  0.8 s and seven 1.3. Then they are read: four words want about 2 s on screen in all, seven about 2.5. Write
+  the words first and hang the picture on their times (`a.built`, `a.end`). Lines are 1.3 of the size apart.
 - `data-read` on the element holding any other text a viewer must read, and `look` times it too. Text drawn
   on a canvas can't be timed: count 0.3 s a word yourself.
 
@@ -68,7 +76,8 @@ and a few are fine. What slows a film down is your own code: keep `film.draw` un
   draw it once on an `OffscreenCanvas`, then `drawImage`. Compute layouts once, outside `draw`.
 - Text that doesn't change belongs on an offscreen canvas or in the DOM, not in `fillText` each frame.
 - A fine regular pattern (a grid, dots, thin stripes) shimmers while it changes size. Draw a copy at a
-  quarter of the size and show that during the move, the sharp one at rest.
+  quarter of the size and show that during the move, the sharp one at rest. The small pictures of `look`
+  make blobs of such a pattern too: judge it with `--full`.
 - three.js: `b add three`, then inside `Film()`'s function `const THREE = await import("./assets/vendor/three/build/three.module.js")`,
   a renderer with `preserveDrawingBuffer: true`, and `renderer.render()` in `film.draw`. A light scene at
   1080p is fine; shadows and post-processing are slow. `--also "examples/jsm/…"` fetches extras.
@@ -89,12 +98,23 @@ the new text
 EOF
 ```
 
+## Pictures of the real thing
+
+```bash
+"$OUT/b" shot https://their-site.example --size 1440x900 --dark        # into composition/assets/shots/, at twice the sharpness
+"$OUT/b" shot source/website --selector ".hero" --boxes "h1, .btn"     # a folder of HTML; and where its parts are
+"$OUT/b" shot http://localhost:5173/settings --click ".tab-2"          # a dev server on this machine
+```
+
+A picture is enough for a screen that is only seen. Anything that moves, or is pushed in on, is rebuilt.
+
 ## The renderer's house rules
 
 - Fonts come from files: `b fonts "Family:400,700"` (it rewrites everything between its two marks) or the
   project's own, with an `@font-face` rule in the page. Name the family in `--lt-font` for the typed words,
   and `--lt-weight` for a weight other than 600. They hold latin letters only: write "Cmd K" and draw
-  arrows, or add a `--subset`.
+  arrows, or add a `--subset`. Other axes in Google's form: `"Special Gothic:wdth,wght@75..125,400..700"`. A
+  computer's own system font isn't yours to copy into the film's folder; Inter is close to Apple's.
 - Colours given to `Film()` are hex. `b run python3 /skill/scripts/css_colors.py --file tokens.css` turns
   `oklch()` and `hsl()` tokens into hex.
 - Keep the line `window.__timelines = window.__timelines || {};`.
@@ -116,9 +136,12 @@ to make sure something isn't in it).
 | It says | It means | Do |
 |---|---|---|
 | `SHORT by 0.4 s` | gone before it can be read | a longer `hold`, an earlier start, fewer words |
-| `NEVER WHOLE` | some of it never shows, or leaves the frame | more room, a smaller `size` |
+| `NEVER WHOLE` | part of it never shows; it says which, and why | more room, a smaller `size`, more opacity |
+| `runs 40 px out of the frame` | typed words pass the edge while they grow | more room on the right, a smaller `size` |
+| `ERROR … film.draw failed at 12.30 s` | the code threw there, and that frame has a hole in it | fix it; `film` won't render until it's gone |
 | `ORDER` | a frame depends on the one drawn before it | "Every frame from its time", above |
-| `FLASHES` | more than three big swings of light in a second | hold each state four frames, bring the two colours closer, shrink the area |
+| `FLASHES` | more than three big swings of light in a second, in the place it names | hold each state four frames, bring the two colours closer, shrink the area |
+| `effects … louder`, `nobody will hear it` | a sound drowns the rest, or is drowned | its `volume` |
 | `still` | nothing moved for that long | cut it, or make something happen |
 | `empty` at the start | people see an empty picture before they press play | open on something, or `film --poster 2.5`: that moment becomes the first frame, for a thirtieth of a second, so pick one that looks like the opening |
 | `glyphs` | a letter the font doesn't have | another word, an icon, or `--subset` |

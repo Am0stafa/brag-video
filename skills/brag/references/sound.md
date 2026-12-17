@@ -41,7 +41,7 @@ the same file. Leave `"music"` out for a film that only has its own sounds.
   and a bass with `/`. Without them you get a plain loop in `"key"` and `"mode"`, which is what every other
   film has.
 - **arp** `wave up down broken rock skip pulse`, a list of steps (`[0, 2, null, 3]`), or `false`. **drums**
-  `four half none`. A section can have its own `chords`, `arp` and `drums`.
+  `four half none`. A section can have its own `chords`, `arp` and `drums`, and a `gain` in dB (`-3` turns it down).
 - **bpm** 84–100 is calm, 108–124 walks, 126–140 runs. It needn't be round: pick it so a bar is as long as
   something in the film.
 - **Hits**, on any moment: `impact`, `boom`, `crash`, `riser` (it ends at `t`). **`"duck"`**: `[{ "start": 9, "end": 12,
@@ -88,7 +88,8 @@ line by itself, and the keys get quieter. Use the `minimal` style.
 
 ## What it prints
 
-A row for each section with its loudness: a section that should feel bigger should be louder than the
-one before it. Then `typing heard`, which must say so; if it says `BURIED`, add `"typing": { "duck": 6 }`.
+A row for each section with everything in it, against the whole film: a section that should feel bigger
+should be louder than the one before it. Then any effect that drowns what's around it, or that nobody will
+hear. Then `typing heard`, which must say so; if it says `BURIED`, add `"typing": { "duck": 6 }`.
 (`"typing": false` silences the keys: only when the user asks for no typing sound.)
 The finished film is brought to −14 LUFS, so balance the parts and leave the total alone.

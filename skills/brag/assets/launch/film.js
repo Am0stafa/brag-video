@@ -9,7 +9,8 @@
  *     });
  *
  * film.say takes every option of LaunchText.statement (launch-text.js) and returns what it returns
- *   ({ built, exitAt, end, … }) and the finished words' own box (`left`, `top`, `width`, `height`).
+ *   ({ built, exitAt, end, reach, … }) and the finished words' own box (`left`, `top`, `width`, `height`).
+ *   `reach`: how many px past their finished right edge they get while they grow.
  *   Where the words live: `left` or `right` or `center`, and `top` or `bottom` or `middle`, in px, say
  *   where the finished words sit (they glide there as they grow); or `box` [x, y, width, height] keeps
  *   them in the middle of an area; or neither, for the middle of the frame. Words in one `box` replace
@@ -17,6 +18,8 @@
  *   yours (a screen, a sign, a tilted plane) instead of over the film.
  * film.tl is the GSAP timeline, the film's only clock: tween DOM and SVG on it as usual.
  * film.image(src) and film.json(src) load a file of the composition: await them before drawing.
+ * film.cursor([{ t, at: [x, y] or element, click: true, hide: t }], { size: 40 }) is a mouse pointer that glides
+ *   from key to key; a click logs a "click" for the sound.
  * film.dur, film.w, film.h come from the root element.
  *
  * The renderer draws frames in any order, in several browsers at once. So everything here is a
@@ -28,7 +31,13 @@
  *   Film.mix(a, b, k)           between two numbers, arrays or #hex colours
  *   Film.rand(i, k)             a fixed random number in 0..1 for thing i (k: which of its numbers)
  *   Film.noise(x, y)            smooth noise in -1..1, for drift and wobble
- *   Film.eye({ at, look, fov, w, h })   a camera: its p([x, y, z]) gives { x, y, k, z } on the frame
+ *   Film.grain(w, h, { amount: 0.05, size: 2 })   a layer of fine paper grain, to drawImage over a flat ground once
+ *   Film.glow(r, "#ffcf7a")     a soft light r px across its middle, to drawImage with c.globalCompositeOperation = "lighter"
+ *   Film.lens(t, [[0, [960, 540, 1]], [2, [300, 420, 6], "inOut"]])   a camera over a flat world: each key is
+ *                               the world point in the middle of the frame, and the zoom. It zooms so that one
+ *                               point of the frame stays still. on(c) sets a canvas to it; p([x, y]) gives
+ *                               [x, y] on the frame; x, y, z are where it is
+ *   Film.eye({ at, look, fov, w, h })   a camera in space: its p([x, y, z]) gives { x, y, k, z } on the frame
  *                               (k: px per world unit there), or null behind it
  * Eases: "linear" "in" "out" "inOut" "outExpo" "inExpo" "back", or a function of 0..1.
  */
@@ -81,6 +90,29 @@
     function g(i, j) { return rand(i + j * 7919, 11) * 2 - 1; }
     return mix(mix(g(xi, yi), g(xi + 1, yi), u), mix(g(xi, yi + 1), g(xi + 1, yi + 1), u), v);
   }
+  function layer(w, h) { var c = new OffscreenCanvas(Math.ceil(w), Math.ceil(h)); return [c, c.getContext("2d")]; }
+  function grain(w, h, o) {
+    o = o || {};
+    var s = o.size || 2, gw = Math.ceil(w / s), gh = Math.ceil(h / s), a = layer(gw, gh), im = a[1].createImageData(gw, gh), d = im.data;
+    var amount = (o.amount === undefined ? 0.05 : o.amount) * 255, seed = (o.seed || 1) * 7919;
+    for (var i = 0; i < gw * gh; i++) {
+      var v = rand(i, seed) + rand(i, seed + 1) - 1;       // most specks faint, a few strong
+      d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v > 0 ? 255 : 0;
+      d[i * 4 + 3] = Math.abs(v) * amount;
+    }
+    a[1].putImageData(im, 0, 0);
+    var b = layer(w, h);
+    b[1].imageSmoothingQuality = "high";
+    b[1].drawImage(a[0], 0, 0, gw * s, gh * s);
+    return b[0];
+  }
+  function glow(r, color) {
+    var a = layer(r * 8, r * 8), m = r * 4, g = a[1].createRadialGradient(m, m, 0, m, m, m), c = rgb(color || "#ffffff").join(",");
+    for (var i = 0; i <= 16; i++) { var q = i / 16, f = 1 / (1 + Math.pow(q * 4, 2) * 1.6); g.addColorStop(q, "rgba(" + c + "," + Math.max(0, f * (1 - q * q)).toFixed(4) + ")"); }
+    a[1].fillStyle = g;
+    a[1].fillRect(0, 0, r * 8, r * 8);
+    return a[0];
+  }
   function eye(o) {
     var w = o.w || 1920, h = o.h || 1080, f = h / 2 / Math.tan((o.fov || 40) * Math.PI / 360);
     function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
@@ -96,11 +128,41 @@
     } };
   }
 
+  function lens(t, list, o) {
+    var W = (o && o.w) || frame0.w, H = (o && o.h) || frame0.h, a = list[0][1], b = a, k = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (t < list[i][0]) { b = list[i][1]; k = i ? at(t, list[i - 1][0], list[i][0], list[i][2] || "inOut") : 0; break; }
+      a = b = list[i][1];
+    }
+    var z = a[2] * Math.pow(b[2] / a[2], k), x, y;
+    if (Math.abs(b[2] / a[2] - 1) < 1e-3) { x = a[0] + (b[0] - a[0]) * k; y = a[1] + (b[1] - a[1]) * k; }
+    else {
+      // the one world point that both keys show in the same place: zoom around it
+      var fx = (b[0] * b[2] - a[0] * a[2]) / (b[2] - a[2]), fy = (b[1] * b[2] - a[1] * a[2]) / (b[2] - a[2]);
+      x = fx + (a[0] - fx) * a[2] / z; y = fy + (a[1] - fy) * a[2] / z;
+    }
+    return { x: x, y: y, z: z,
+      p: function (q) { return [(q[0] - x) * z + W / 2, (q[1] - y) * z + H / 2]; },
+      on: function (c) { c.setTransform(z, 0, 0, z, W / 2 - x * z, H / 2 - y * z); } };
+  }
+  var frame0 = { w: 1920, h: 1080 };
+
   function Film(look, build) {
     look = look || {};
     var root = document.querySelector("[data-composition-id]");
+    if (!root) {
+      // a script that runs before the page is there: wait for it
+      window.__hfTimelinesBuilding = true;
+      return new Promise(function (ok, no) {
+        document.addEventListener("DOMContentLoaded", function () {
+          if (document.querySelector("[data-composition-id]")) Film(look, build).then(ok, no);
+          else no(new Error("film: the page has no element with data-composition-id"));
+        }, { once: true });
+      });
+    }
     var dur = parseFloat(root.getAttribute("data-duration")), W = +root.getAttribute("data-width"), H = +root.getAttribute("data-height");
     var tl = gsap.timeline({ paused: true }), L = window.LaunchText, boxes = {}, clear = [], draws = [];
+    frame0 = { w: W, h: H };
     window.__timelines = window.__timelines || {};
     window.__hfTimelinesBuilding = true;   // the renderer waits for hf-timelines-built: files and fonts take a moment
     // how big a statement is once it is whole, in its own font and size
@@ -146,6 +208,10 @@
       },
       draw: function (fn) { draws.push(fn); },
       cue: function (kind, t) { L.events.push({ t: Math.round(t * 1000) / 1000, kind: kind }); },
+      cursor: function (list, o) {
+        if (!window.LaunchUI) throw new Error("film: the cursor needs assets/launch/launch-ui.js, loaded before film.js");
+        return window.LaunchUI.cursor(tl, root, list, Object.assign({ size: 40 }, o));
+      },
       image: function (src) {
         return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { no(new Error("film: no image " + src)); }; i.src = src; });
       },
@@ -158,7 +224,17 @@
       return build(film);
     }).then(function () {
       var clock = { t: 0 };
-      function frame(t) { clear.forEach(function (f) { f(); }); draws.forEach(function (f) { f(t); }); }
+      var broken = false;
+      function frame(t) {
+        clear.forEach(function (f) { f(); });
+        draws.forEach(function (f) {
+          try { f(t); } catch (e) {
+            // said once, with its moment: a frame that throws is a frame with a hole in it
+            if (!broken) console.error("film.draw failed at " + t.toFixed(2) + " s: " + (e && e.stack ? e.stack.split("\n").slice(0, 2).join(" ") : e));
+            broken = true;
+          }
+        });
+      }
       if (draws.length) {
         frame(0);
         tl.to(clock, { t: dur, duration: dur, ease: "none", onUpdate: function () { frame(clock.t); } }, 0);
@@ -169,6 +245,6 @@
       return film;
     }).catch(function (e) { console.error("film: " + (e && e.stack || e)); throw e; });
   }
-  Film.at = at; Film.ease = ease; Film.keys = keys; Film.spring = spring; Film.mix = mix; Film.rand = rand; Film.noise = noise; Film.eye = eye;
+  Film.at = at; Film.ease = ease; Film.keys = keys; Film.spring = spring; Film.mix = mix; Film.rand = rand; Film.noise = noise; Film.lens = lens; Film.eye = eye; Film.grain = grain; Film.glow = glow;
   window.Film = Film;
 })();

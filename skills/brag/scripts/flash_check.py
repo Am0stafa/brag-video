@@ -102,7 +102,7 @@ def flashes(out, fps):
 
 def report(rgb, fps):
     """rgb: frames x cells high x cells wide x 3, in linear light. Returns (a line for each stretch over the
-    limit, the most flashes in any second). studio.py calls this on the frames it has already drawn."""
+    limit, the most flashes in any second, where that second is). studio.py calls this on the frames it has drawn."""
     H, W = rgb.shape[1], rgb.shape[2]
     WW, WH = W // 3, H // 3
     lum = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
@@ -126,14 +126,18 @@ def report(rgb, fps):
             x, y = place[f0 + int(worst[f0:f1 + 1].argmax())]
             lines.append(f"{name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
                          f"(limit {LIMIT}), worst in the part from {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down")
-    return lines, max(general[0].max(), reds[0].max())
+    worst, place = max((general, reds), key=lambda g: g[0].max())
+    f = int(worst.argmax())
+    x, y = place[f]
+    where = f"{max(0, f / fps - 1):.2f}–{f / fps:.2f} s, {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down"
+    return lines, worst.max(), where
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video")
     a = ap.parse_args()
-    lines, worst = report(*frames(a.video))
+    lines, worst, _ = report(*frames(a.video))
     for ln in lines:
         print("FLASHES " + ln)
     print(f"flashes: at most {worst:g} in any second (limit {LIMIT}): {'too many' if lines else 'ok'}")

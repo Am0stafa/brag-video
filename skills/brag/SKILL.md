@@ -55,7 +55,7 @@ A menu, not a recipe. Take one, cross two, or leave it all for something better.
 
 **The sound.** Music written for this cut, in your chords · only the sounds of the world you built · silence before the one hit that matters · a voice. The key plays in all of them.
 
-**The size.** About 15–30 s for a feature or a small change, 30–60 for a tool or a pull request, 45–90 for a product's story, and as long as it takes for a tour of everything. Wide, tall or square.
+**The size.** Short wins: 15–25 s for a feature or a small change, 25–45 for a tool or a pull request, 45–90 for a product's story, and as long as it takes for a tour of everything. Wide, tall or square.
 
 **The workshop.** `film.js` for a world of your own (canvas, SVG, DOM, three.js, shaders); the house kit for a product rebuilt in its frame, with chapters, a cursor, dialogs and a before/after sweep. Use them, rewrite your copies, or bring your own.
 
@@ -85,16 +85,17 @@ The owner is tired of these. Each is what comes out when nobody decides, so it s
 ```bash
 bash "<skill-dir>/brag.sh" new "$OUT"          # the free starter; or: new "$OUT" tour, new "$OUT" compare, then portrait or square
 "$OUT/b" fonts "Family Name:400..700"          # from Google Fonts, wired into the page
-"$OUT/b" look 12.5 --full                      # one frame, full size, in a second
-"$OUT/b" look                                  # the whole film, in about ten: a sheet, reading times, pace, flashes
-"$OUT/b" look 3.2 8 4-6                        # moments, and twelve frames across a stretch
+"$OUT/b" look 12.5 20 --full                   # frames at full size, in a second or two
+"$OUT/b" look                                  # the whole film, in about ten: a sheet, its joins, reading times, pace, flashes, errors
+"$OUT/b" look 3.2 8 4-6                        # only these moments, and twelve frames across a stretch
 "$OUT/b" edit composition/index.html           # many replacements at once (build.md), with a look in the same command
+"$OUT/b" shot https://their-site.example       # a picture of a real page
 "$OUT/b" run python3 tools/mine.py             # anything of yours, inside the image
 ```
 
 Make the frame that sells the film first, with the real content in it, and look at it full size. If it wouldn't stop you, change the composition or go back to the ideas; a better shade won't save it. Then write the rest in one go and `look`. Never render to look.
 
-**4. Cut it again.** The first version that plays through is a first cut. Look at the whole sheet the way a stranger would, and write down the three weakest moments, every stretch where nothing new is seen or understood, and whether it slid back into the list above. Rebuild those moments, cut those stretches, look again.
+**4. Cut it again.** The first version that plays through is a first cut. Look at the whole sheet the way a stranger would, and write down the three weakest moments, every stretch where nothing new is seen or understood, and whether it slid back into the list above. Rebuild those moments, cut those stretches, look again. Then look at `review/joins.jpg`, the film's biggest changes frame by frame: what is wrong in a film is usually wrong at its joins, and this is cheaper than a second render.
 
 **5. Sound and finish.** Write `tools/sound.json` ([references/sound.md](references/sound.md)) to the times `look` printed, then:
 
@@ -103,11 +104,11 @@ Make the frame that sells the film first, with the real content in it, and look 
 "$OUT/b" film                                  # in the background: check, render, loudness, poster, and the proof
 ```
 
-`film` stops before rendering when something can't be read or the page has errors, and says what. People see the first frame before they press play, so open on a picture worth pressing. When it's done, look at `review/final.jpg` and fix what's wrong.
+`film` stops before rendering when something can't be read or the page has errors, and says what. People see the first frame before they press play, so open on a picture worth pressing. When it's done, look at the sheets it names.
 
 **6. Tell them.** Where the film is, and the idea in one sentence. What it claims (for a pull request, its number and state). What you left out. A line or two to post with it. That the sound was measured, not heard. Then two or three of the films you didn't make, each with the sentence that would get it. If you noticed a real problem in the product while filming it, say so, with the file.
 
-**Keep it quick.** Half an hour is a good pace: five minutes to read, five to decide, ten to a first cut that plays through, ten to recut, score and finish. Time goes into round trips and long thoughts, not commands. Read several files at once. Make all the changes a look asked for in one `edit`, with the next look in the same command. One look answers most questions: it prints the timings, the warnings and the sheet together. Start anything slow (an image, a download, a build) first and in the background, and never wait for it. Run `film` once, at the end, and write your message while it works.
+**Keep it quick.** Half an hour is a good pace: five minutes to read, five to decide, ten to a first cut that plays through, ten to recut, score and finish. Time goes into round trips and long thoughts, not commands. Read several files at once. Make all the changes a look asked for in one `edit`, with the next look in the same command. One look at the whole film answers most questions: it prints the timings and the warnings and makes both sheets. Start anything slow (an image, a download, a build) first and in the background, and never wait for it. Run `film` once, at the end, and write your message while it works.
 
 ## More, when you need it
 

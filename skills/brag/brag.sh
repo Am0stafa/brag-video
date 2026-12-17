@@ -6,7 +6,7 @@
 #   bash brag.sh new <folder> [film|tour|compare] [landscape|portrait|square]
 #                                             a film's folder, ready to edit, with its own command in it: <folder>/b
 #
-#   <folder>/b look | sound | check | film | fonts | add     see `<folder>/b help`
+#   <folder>/b look | sound | check | film | fonts | shot | add     see `<folder>/b help`
 #   <folder>/b edit <file> <<'EOF'            many exact replacements at once (<<<< old ==== new >>>>)
 #   <folder>/b run <command …>                any command of yours inside the image, in the film's folder
 #   <folder>/b stop                           stop what this film's folder has running
@@ -63,10 +63,10 @@ inside() {
   local cmd="${1:-help}"; [ $# -gt 0 ] && shift
   local tag; tag="$(printf '%s' "$out" | cksum | cut -d' ' -f1)"
   case "$cmd" in
-    help|-h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; docker_on; docker run --rm -v "$SKILL":/skill:ro "$IMAGE" python3 /skill/scripts/studio.py --help | sed -n '5,20p'; return ;;
+    help|-h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; docker_on; docker run --rm -v "$SKILL":/skill:ro "$IMAGE" python3 /skill/scripts/studio.py --help | sed -n '5,24p'; return ;;
     stop) docker ps -q --filter "label=brag.film=$tag" | while read -r id; do docker stop "$id" >/dev/null && echo "stopped $id"; done; return ;;
-    look|sound|check|film|fonts|add|run|edit) ;;
-    *) fail "no command \"$cmd\": look, edit, sound, check, film, fonts, add, run or stop" ;;
+    look|sound|check|film|fonts|add|run|edit|shot) ;;
+    *) fail "no command \"$cmd\": look, edit, sound, check, film, fonts, shot, add, run or stop" ;;
   esac
   docker_on; image_on || fail "the image is missing: run \`bash $SKILL/brag.sh setup\` first"
   local opts=(--rm --shm-size=4g --label "brag.film=$tag" -v "$SKILL":/skill:ro -v "$out":/work -w /work)
@@ -74,6 +74,8 @@ inside() {
     [ $# -gt 0 ] || fail "run needs a command: b run python3 tools/mine.py"
     [ -t 0 ] || opts+=(-i)
     docker run "${opts[@]}" "$IMAGE" timeout 1800 "$@"
+  elif [ "$cmd" = shot ]; then
+    docker run "${opts[@]}" --add-host host.docker.internal:host-gateway "$IMAGE" timeout 180 node /skill/scripts/shot.mjs "$@" </dev/null
   elif [ "$cmd" = edit ]; then
     [ $# -eq 1 ] || fail "edit needs one file, and the edits on standard input: b edit composition/index.html <<'EOF'"
     docker run -i "${opts[@]}" "$IMAGE" python3 /skill/scripts/edit.py "$1"

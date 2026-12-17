@@ -16,6 +16,8 @@ One block per test, a line per check, then `all tests passed` with exit code 0 (
 | `typing` | the typing hasn't changed: the key sound, a track of every kind of key, and the time of every piece in four statements have the same hashes as in `typing.sha256`, which was made from the version on `main` |
 | `flash` | `flash_check.py` on six clips with a known answer: a strobe over the whole frame, one over a corner and a red one must be caught; a slow blink, a tiny light and a faint flicker must pass |
 | `unsafe` | a page broken on purpose: a canvas that adds to its last frame, and two texts nobody could read. `look` must catch all three, and `film` must refuse to render it. Hyperframes' own check reports 0 errors on that canvas |
+| `broken` | a film whose drawing throws an error for a third of a second, and whose script runs before the page is there. `look` must name the moment, and `film` must refuse |
+| `files` | no kit file holds the words `</script`, which would end the page's script early once the renderer puts the file inside it |
 
 If you change the typing on purpose, look at the difference the `typing` test prints, then replace the hashes.
 

@@ -3,8 +3,9 @@
 
 Runs inside the brag-tools image, in the film's folder (brag.sh starts it: `<film>/b look`).
 
-  look                     the whole film, seen in seconds: a frame a second on a sheet, the reading
-                           times, the pace, stretches where nothing moves, flashes, frame order
+  look                     the whole film, seen in seconds: a frame a second on a sheet, its biggest
+                           changes on another, the reading times, the pace, stretches where nothing
+                           moves, flashes, frame order, errors
   look 3.2 8 12.5          these moments, larger         look 4-6     twelve frames across a stretch
                            (each in a file of its own, named after its moments)
   look 8.3 --full          one moment at full size       --crop x,y,w,h  only that part of it
@@ -14,6 +15,7 @@ Runs inside the brag-tools image, in the film's folder (brag.sh starts it: `<fil
   film [--poster 38.5]     sound if it is stale, check, render, loudness, and proof of each. With --poster
                            that moment is also the film's first frame: the still people see before play
   fonts "Inter:400,700" …  Google Fonts into the composition, with their @font-face rules
+  shot <page>              a picture of a web page, a local site or a folder of HTML (shot.mjs has its options)
   add three [--also glob]  an npm package's browser files into assets/vendor/
 
 `look` draws small: a quarter-size frame costs a sixth of a full one, so it can see every frame of
@@ -30,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import numpy as np
@@ -188,14 +191,42 @@ def measure(small, times, dur, fps=30):
     if empty:
         say("empty", "almost nothing on screen at " + ", ".join(span(a, b) for a, b in empty)
             + (". The first frame is what people see before they press play: `film --poster <moment>` puts another there" if empty[0][0] < 0.04 else ""))
-    lines, worst = flash_check.report(linear(small), 1 / step)
+    lines, worst, where = flash_check.report(linear(small), 1 / step)
     for ln in lines:
         say("FLASHES", ln)
     if skipped and not lines:
         say("flashes", f"not known: a slow page, so only one frame in {round(step * fps)} was looked at. `look --budget 120` sees them all")
     else:
-        say("flashes", f"{'TOO MANY' if lines else 'ok'}: at most {worst:g} in any second (limit 3)")
+        say("flashes", f"{'TOO MANY' if lines else 'ok'}: at most {worst:g} in any second (limit 3)"
+            + (f". That is the limit, and the finished file can measure one more: calm {where}" if worst == 3 else ""))
     return bool(lines)
+
+
+def joins(frames, times, name="joins"):
+    """The biggest changes from one frame to the next: each just before, just after, and a fifth of a second on.
+    Where a cut, a hand-over or a slide goes wrong, it goes wrong here."""
+    small = np.stack([f[1] for f in frames])
+    d = np.abs(np.diff(small, axis=0)).mean((1, 2, 3))
+    floor, picked = max(0.02, 4 * float(np.median(d))), []
+    for i in np.argsort(-d):
+        if d[i] < floor or len(picked) == 12:
+            break
+        if all(abs(times[i] - times[j]) > 0.5 for j in picked):
+            picked.append(int(i))
+    tiles = []
+    for i in sorted(picked):
+        late = int(np.argmin(np.abs(np.array(times) - times[i + 1] - 0.2)))
+        for k in (i, i + 1, late):
+            w, h = frames[k][0].size
+            tiles.append((frames[k][0].resize((320, round(320 * h / w)), Image.LANCZOS), f"{stamp(times[k])} s"))
+    if tiles:
+        path = sheets(tiles, name, 6, per=36)[0][0]
+        say("joins", f"{path}  the {len(picked)} biggest changes: just before, just after, 0.2 s later")
+
+
+def errors_in(notes):
+    """What the page complained about that leaves a hole in the film."""
+    return [n for n in notes if n.startswith(("script error", "error: film", "missing file"))]
 
 
 def off(a, b):
@@ -241,16 +272,21 @@ def words(data, table=True):
     rows = [dict(r, kind="typed") for r in (data.get("statements") or [])] + [dict(r, kind="text") for r in (data.get("read") or [])]
     rows.sort(key=lambda r: r["at"])
     short = [r for r in rows if not r["ok"]]
+    wide = info()["w"]
+    for r in rows:
+        over = max(r.get("right", 0) - wide, -r.get("left", 0))
+        if r["kind"] == "typed" and over > 2 and not (data.get("tour") or {}).get("chapters"):
+            say("words", f"\"{r['text'][:60]}\" runs {over:.0f} px out of the frame while it types, at {stamp(r['at'])}")
     if rows and table:
         say("words", "from    whole   gone    what a viewer reads")
         for r in rows:
-            flag = "" if r["ok"] else "  NEVER WHOLE" if r.get("never") else f"  SHORT by {r['short']:.1f} s"
+            flag = "" if r["ok"] else f"  NEVER WHOLE: {r.get('why', '')}" if r.get("never") else f"  SHORT by {r['short']:.1f} s"
             print(f"          {stamp(r['at']):<7} {stamp(r['last']):<7} {stamp(r['gone']):<7} "
                   f"{r['text'][:90]}{'' if r['kind'] == 'typed' else '  (data-read)'}{flag}")
     elif short:
         for r in short:
             say("words", f"too short to read at {stamp(r['at'])}: \"{r['text'][:70]}\" needs "
-                         + ("to be whole on screen" if r.get("never") else f"{r['short']:.1f} s more"))
+                         + (f"to be whole on screen ({r.get('why', '')})" if r.get("never") else f"{r['short']:.1f} s more"))
     if not rows:
         say("words", "nothing typed, and no text marked data-read")
     tour = data.get("tour") or {}
@@ -345,6 +381,7 @@ def cmd_look(a):
     say("film", f"{stamp(dur)} s, {c['w']}×{c['h']}; {len(times)} frames looked at")
     for path, first, last in made:
         say("sheet", f"{path}  {first} to {last}, one every {every:g} s")
+    joins(seen, times)
     short = words(data)
     flashing = measure(np.stack([s[1] for s in seen]), times, dur)
     bad = order_differs(out, probe)
@@ -354,13 +391,15 @@ def cmd_look(a):
         say("", "draw each frame from its time alone: no Math.random(), no state kept between frames, no CSS animation")
     else:
         say("order", f"ok: {len(probe)} moments drawn forward and backward, the same")
-    seen_notes = set(data.get("notes", []))
+    seen_notes, broken = set(data.get("notes", [])), errors_in(res["notes"])
     for n in res["notes"]:
-        if n not in seen_notes:
+        if n in broken:
+            say("ERROR", n)
+        elif n not in seen_notes:
             say("note", n)
     shutil.rmtree(out, ignore_errors=True)
     say("took", f"{time.time() - t0:.1f} s")
-    return 1 if short or flashing or bad else 0
+    return 1 if a.strict and (short or flashing or bad or broken) else 0
 
 
 # ------------------------------------------------------------------ sound
@@ -539,29 +578,86 @@ def cmd_sound(a, quiet=False):
     block = BEGIN + "".join("\n" + pad + t for t in tags) + "\n" + pad + END
     open(PAGE, "w", encoding="utf-8").write(html[:start] + block + html[html.index(END) + len(END):])
     json.dump({"made_for": sound_key(data)}, open(SOUND_STATE, "w"))
-    if report and not quiet:
-        for ln in report.splitlines()[1:]:
-            print("          " + ln)
-    hear(mus and playing, volume, dur)
+    # of the composer's own report, only its remarks: the table below has everything in it
+    notes, where = [], ""
+    for ln in (report or "").splitlines()[2:]:
+        if ln.strip().startswith("note:"):
+            notes.append((f"{where}: " if "this part" in ln else "") + ln.strip()[6:])
+        else:
+            where = re.split(r"\s{2,}", ln.strip())[0]
+    hear(tags, dur, json.load(open("tools/score.json")) if report else None, [] if quiet else notes)
     say("took", f"{time.time() - t0:.1f} s")
     return 0
 
 
-def hear(playing, volume, dur):
-    """Mix it here, roughly, to judge it before rendering: is every key heard, is anything silent?"""
-    inputs, chain, n = [], [], 0
-    for path, vol in ((playing, volume), (os.path.join(COMP, "assets/sfx/typing.wav"), 1.0)):
-        if path and os.path.isfile(path):
-            inputs += ["-i", path]
-            chain.append(f"[{n}:a]volume={vol}[a{n}]")
-            n += 1
-    if not n:
+SR = 48000
+
+
+def mixdown(tags, dur):
+    """What the page will sound like, mixed here: (the mix, [(id, start, its own samples)])."""
+    mix, parts, files = np.zeros((int(dur * SR) + SR, 2), np.float32), [], {}
+
+    def attr(tag, name):
+        m = re.search(r"\b" + name + r"=(?:\"([^\"]*)\"|'([^']*)')", tag)
+        return (m.group(1) if m.group(1) is not None else m.group(2)) if m else None
+    for tag in tags:
+        src = attr(tag, "src")
+        if src not in files:
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(COMP, src), "-ac", "2", "-ar", str(SR), "-f", "f32le", "-"],
+                                 capture_output=True, check=True).stdout
+            files[src] = np.frombuffer(raw, np.float32).reshape(-1, 2)
+        start = int(float(attr(tag, "data-start") or 0) * SR)
+        x = files[src][: int(float(attr(tag, "data-duration") or dur) * SR)] * float(attr(tag, "data-volume") or 1)
+        lane = attr(tag, "data-automation")
+        if lane:
+            pts = json.loads(lane)["lanes"][0]["points"]
+            x = x * np.interp(np.arange(len(x)) / SR, [p["t"] for p in pts], [p["v"] for p in pts])[:, None]
+        x = x[: max(0, len(mix) - start)]
+        mix[start: start + len(x)] += x
+        parts.append((attr(tag, "id"), start, x))
+    return mix[: int(dur * SR)], parts
+
+
+def hear(tags, dur, plan, notes):
+    """Judge the sound before rendering, since nobody here can listen: each section's loudness with everything
+    in it, sounds that drown the rest or are drowned, and whether the keys stand out."""
+    from scipy.io import wavfile
+    from audio_report import lufs
+    if not tags:
         return
-    mix = os.path.join(tempfile.gettempdir(), "brag-mix.wav")
-    subprocess.run(["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", ";".join(chain) + ";" + "".join(f"[a{i}]" for i in range(n))
-                   + f"amix=inputs={n}:normalize=0[m]", "-map", "[m]", "-t", str(dur), "-ar", "48000", mix], check=True)
+    mix, parts = mixdown(tags, dur)
+    path = os.path.join(tempfile.gettempdir(), "brag-mix.wav")
+    wavfile.write(path, SR, mix)
+    secs = [(s["start"], min(s["end"], dur), f"energy {s.get('energy', 1)}" + (f", {s['role']}" if s.get("role") else "")) for s in plan["sections"]] if plan else \
+        [(a, min(dur, a + dur / 6), "") for a in np.arange(6) * dur / 6]
+    if dur >= 3:
+        whole = lufs(mix.astype(np.float64))
+        say("loudness", "by section, everything in it, against the whole film:")
+        for a, b, what in secs:
+            if b - a > 0.4:
+                v = lufs(mix[int(a * SR): int(b * SR)].astype(np.float64)) - whole
+                print(f"          {span(a, b):<16} {'silent' if v < -40 else f'{v:+.1f} dB':>8}  {what}")
+    for n in notes:
+        say("sound", n)
+    worst = {}
+    for name, start, x in parts:
+        if not (name or "").startswith("sfx-") or len(x) < 0.04 * SR:
+            continue
+        loud = np.abs(x).max(1) > np.abs(x).max() * 0.03
+        x = x[: int(np.nonzero(loud)[0][-1]) + 1] if loud.any() else x
+        rest = mix[start: start + len(x)] - x[: max(0, len(mix) - start)]
+        if len(rest) < 0.04 * SR:
+            continue
+        gap = lufs(x[: len(rest)].astype(np.float64)) - max(-60.0, lufs(rest.astype(np.float64)))
+        kind = re.sub(r"-\d+b*$", "", name[4:])
+        if (gap > 9 and len(x) > 0.25 * SR) or gap < -16:
+            if abs(gap) > abs(worst.get(kind, (0, 0))[0]):
+                worst[kind] = (gap, start / SR)
+    for kind, (gap, t) in sorted(worst.items(), key=lambda kv: -abs(kv[1][0]))[:6]:
+        say("effects", f"\"{kind}\" is {abs(gap):.0f} dB {'louder' if gap > 0 else 'quieter'} than everything around it at {stamp(t)} s"
+            + (": lower its volume, unless it should stand alone" if gap > 0 else ": nobody will hear it"))
     if os.path.isfile("tools/typing-placed.json"):
-        heard(mix, music=bool(playing))
+        heard(path, music=False)
 
 
 def heard(path, music=True):
@@ -599,10 +695,10 @@ def sound_stale(data):
 
 # ------------------------------------------------------------------ check, film
 
-def start_check():
+def start_check(comp=COMP):
     os.makedirs("tools", exist_ok=True)
-    return subprocess.Popen("hyperframes check --json > ../tools/check.json 2> ../tools/check.err", shell=True, cwd=COMP,
-                            env=QUIET_ENV, start_new_session=True)
+    return subprocess.Popen(["hyperframes", "check", "--json"], stdout=open("tools/check.json", "w"), stderr=open("tools/check.err", "w"),
+                            cwd=comp, env=QUIET_ENV, start_new_session=True)
 
 
 def end_check(proc):
@@ -629,6 +725,21 @@ def cmd_check(a):
         say("", "references/build.md, \"When check complains\", has the usual causes")
     say("took", f"{time.time() - t0:.1f} s")
     return 1 if errors else 0
+
+
+def progress(render):
+    """A line at a quarter, a half and three quarters of the render."""
+    told = 0
+    while render.poll() is None and told < 3:
+        time.sleep(1)
+        try:
+            seen = re.findall(r"frame (\d+)/(\d+)", open("tools/render.log", errors="replace").read()[-4000:])
+        except OSError:
+            continue
+        if seen and int(seen[-1][0]) >= (told + 1) * int(seen[-1][1]) / 4:
+            told = int(4 * int(seen[-1][0]) / int(seen[-1][1]))
+            if told < 4:
+                say("", f"{told * 25}% drawn")
 
 
 def stop(proc):
@@ -713,28 +824,37 @@ def cmd_film(a):
     # for a thirtieth of a second, so every place that shows a still of the video before it plays shows it
     baked = a.poster is not None and not a.own_first_frame
     at = min(a.poster if a.poster is not None else dur - 0.5, dur - 1 / 30)
-    out, _ = grab([{"name": "poster", "scale": 1, "times": [at], "format": "png"}])
+    tries = max(24, min(120, int(dur * 2)))      # tiny frames all through the film: does drawing any of them fail?
+    out, res = grab([{"name": "poster", "scale": 1, "times": [at], "format": "png"},
+                     {"name": "try", "scale": 0.1, "times": [dur * (i + 0.5) / tries for i in range(tries)], "workers": WORKERS, "quality": 30}])
+    broken = errors_in(res["notes"])
+    if broken and not a.anyway:
+        for n in broken:
+            say("ERROR", n)
+        die("not rendered: fix the errors above (or --anyway)")
     still = Image.open(f"{out}/poster/00000.png").convert("RGB")
     still.save("brag.jpg", quality=94, subsampling=0)
     shutil.rmtree(out, ignore_errors=True)
     # the render works on a copy, so nothing it adds ever shows up in the composition
     work = tempfile.mkdtemp(prefix="brag-film-")
-    stage = os.path.join(work, "composition")
-    shutil.copytree(COMP, stage, ignore=shutil.ignore_patterns("snapshots", "renders"))
+    stage, plain = os.path.join(work, "film", "composition"), os.path.join(work, "check", "composition")
+    for d in (stage, plain):
+        shutil.copytree(COMP, d, ignore=shutil.ignore_patterns("snapshots", "renders"))
     if baked:
         still.save(f"{stage}/brag-poster.png")
         root = re.search(r'<[^>]*\bdata-composition-id="[^"]*"[^>]*>', html, re.S)
         tag = ('\n<img id="brag-poster" class="clip" data-start="0" data-duration="0.02" data-track-index="90" src="brag-poster.png" alt="" '
                'data-layout-ignore style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2147483647" />')
         open(f"{stage}/index.html", "w", encoding="utf-8").write(html[:root.end()] + tag + html[root.end():])
-    say("render", f"{stamp(dur)} s at {c['w']}×{c['h']}, {fps:g} fps, {a.workers or WORKERS} browsers")
+    say("render", f"{stamp(dur)} s at {c['w']}×{c['h']}, {fps:g} fps, {a.workers or WORKERS} browsers. It works on a copy: go on editing if you like")
     raw = os.path.abspath("tools/.render.mp4")
     log = open("tools/render.log", "w")
     render = subprocess.Popen(["hyperframes", "render", "--quality", a.quality, "--fps", str(fps), "--workers", str(a.workers or WORKERS),
                                "--output", raw] + a.rest, cwd=stage, env=QUIET_ENV, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    threading.Thread(target=progress, args=(render,), daemon=True).start()
     errors, lines = 0, []
     try:
-        errors, lines = end_check(start_check())
+        errors, lines = end_check(start_check(plain))
         if errors and not a.anyway:
             stop(render)
             for ln in lines:
@@ -862,7 +982,8 @@ def main():
     q.add_argument("--full", action="store_true", help="each moment as its own full-size picture")
     q.add_argument("--crop", help="x,y,w,h in the film's pixels, at full size")
     q.add_argument("--every", type=float, help="seconds between the frames of the sheet")
-    q.add_argument("--budget", type=float, default=25, help="seconds to spend on the whole film: a slow page skips frames to keep to it (default 25)")
+    q.add_argument("--strict", action="store_true", help="exit with 1 when something is wrong (for tests)")
+    q.add_argument("--budget", type=float, default=60, help="seconds to spend on the whole film: a slow page skips frames to keep to it (default 60)")
     sub.add_parser("sound")
     sub.add_parser("check")
     q = sub.add_parser("film")

@@ -70,7 +70,7 @@ as_film() { rm -rf "$WORK/$1-film"; mkdir -p "$WORK/$1-film/tools"; cp -R "$WORK
 # a page with a canvas or WebGL: its frames compared by pixels, which seek-test.cjs can't see
 test_look() {
   as_film "$1"
-  if studio "$WORK/$1-film" look > "$WORK/$1/look.txt" 2>&1; then echo "   look: $(grep '^order' "$WORK/$1/look.txt"); $(grep '^took' "$WORK/$1/look.txt")"
+  if studio "$WORK/$1-film" look --strict > "$WORK/$1/look.txt" 2>&1; then echo "   look: $(grep '^order' "$WORK/$1/look.txt"); $(grep '^took' "$WORK/$1/look.txt")"
   else echo "   look: FAILED"; cat "$WORK/$1/look.txt"; failed=$((failed + 1)); fi
 }
 
@@ -79,13 +79,33 @@ test_unsafe() {
   build_page unsafe tests/compositions/unsafe.html
   echo "== unsafe (must be caught)"
   as_film unsafe
-  studio "$WORK/unsafe-film" look > "$dir/look.txt" 2>&1
+  studio "$WORK/unsafe-film" look --strict > "$dir/look.txt" 2>&1
   if [ $? -eq 1 ] && grep -q "^ORDER" "$dir/look.txt"; then echo "   look: caught a canvas that remembers its last frame"
   else echo "   look: ORDER NOT CAUGHT"; cat "$dir/look.txt"; failed=$((failed + 1)); fi
   if grep -q "SHORT by" "$dir/look.txt" && grep -q "One half.*NEVER WHOLE" "$dir/look.txt"; then echo "   look: caught both texts nobody could read"
   else echo "   look: READING NOT CAUGHT"; cat "$dir/look.txt"; failed=$((failed + 1)); fi
+  if grep -q "One half.*NEVER WHOLE: .*opacity\|One half.*NEVER WHOLE: .*never all shown\|One half.*NEVER WHOLE: .*in the frame" "$dir/look.txt"; then echo "   look: said why"
+  else echo "   look: DID NOT SAY WHY"; failed=$((failed + 1)); fi
   studio "$WORK/unsafe-film" film > "$dir/film.txt" 2>&1
   if [ $? -ne 0 ] && grep -q "not rendered" "$dir/film.txt" && [ ! -f "$WORK/unsafe-film/brag.mp4" ]; then echo "   film: refused to render it"
+  else echo "   film: DID NOT REFUSE"; cat "$dir/film.txt"; failed=$((failed + 1)); fi
+}
+
+# a film whose drawing throws an error for a third of a second: seen by look, refused by film
+test_broken() {
+  echo "== broken (must be caught)"
+  dir="$WORK/broken"; mkdir -p "$dir/tools"
+  cp -R /opt/brag/templates/landscape "$dir/composition"
+  mkdir -p "$dir/composition/assets/launch"
+  cp "$SKILL"/assets/launch/*.js "$SKILL"/assets/launch/*.css "$dir/composition/assets/launch/"
+  # the Film() call in a file of its own, loaded before the page has a root element: it has to wait for it
+  sed -n '/^      Film({/,/^      });/p' "$SKILL/assets/launch/film.html" | sed 's/film.draw((t) => {/film.draw((t) => { if (t > 4 \&\& t < 4.33) nothing.here = 1;/' > "$dir/composition/main.js"
+  sed -e '/^      Film({/,/^      });/d' -e 's#  </head>#    <script src="main.js"></script>\n  </head>#' "$SKILL/assets/launch/film.html" > "$dir/composition/index.html"
+  studio "$dir" look --strict > "$dir/look.txt" 2>&1
+  if [ $? -eq 1 ] && grep -q "^ERROR .*film.draw failed at 4" "$dir/look.txt" && grep -q "The words are {typed}" "$dir/look.txt"; then echo "   look: caught the error, in a film that starts from a file of its own"
+  else echo "   look: ERROR NOT CAUGHT"; cat "$dir/look.txt"; failed=$((failed + 1)); fi
+  studio "$dir" film > "$dir/film.txt" 2>&1
+  if [ $? -ne 0 ] && grep -q "not rendered: fix the errors" "$dir/film.txt" && [ ! -f "$dir/brag.mp4" ]; then echo "   film: refused to render it"
   else echo "   film: DID NOT REFUSE"; cat "$dir/film.txt"; failed=$((failed + 1)); fi
 }
 
@@ -108,6 +128,12 @@ test_studio() {
   studio "$dir" film --out plain.mp4 --quality draft > "$dir/plain.txt" 2>&1 || ok=0
   studio "$dir" film --poster 4.5 > "$dir/film.txt" 2>&1 || ok=0
   if [ "$ok" -eq 1 ] && python3 tests/studio-check.py "$dir"; then :; else echo "   studio: FAILED"; cat "$dir"/*.txt; failed=$((failed + 1)); fi
+}
+
+# a script can't hold the words "</script": the renderer puts it inside the page, and they would end it there
+test_kit_files() {
+  echo "== kit files"
+  if grep -l '</script' "$SKILL"/assets/launch/*.js; then echo "   FAILED: a </script> inside the files above"; failed=$((failed + 1)); else echo "   no </script> inside them: ok"; fi
 }
 
 # the typing is the owner's signature: the same events must keep giving the same sound
@@ -162,7 +188,9 @@ if wanted free; then
 fi
 if wanted studio; then test_studio; fi
 if wanted typing; then test_typing; fi
+if wanted files; then test_kit_files; fi
 if wanted unsafe; then test_unsafe; fi
+if wanted broken; then test_broken; fi
 if wanted flash; then test_flash; fi
 
 if [ "$failed" -eq 0 ]; then echo "all tests passed"; else echo "$failed test(s) failed"; fi
