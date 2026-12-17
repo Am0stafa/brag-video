@@ -1,135 +1,94 @@
 # Sound
 
-Music under everything, a deep key on every typed piece, and soft sounds on the product's real
-actions, unless the prompt says otherwise ("no music", "silent", "with a voice over"). Compose the
-music only after the reading-time table is all `ok`: it is written to the locked times.
-
-## Music: compose it for this video
-
-`compose_score.py` writes original music (synthesised, no licence needed; the same plan gives the
-same file) from a plan of sections, mastered to −14 LUFS, with an exact cue file.
-
-| Style | Sounds like | Good for |
-|---|---|---|
-| `pulse` | an always-on arpeggio, data blips, four on the floor | the launch look; developer, security, data, AI products |
-| `cinematic` | big pads, low toms and booms, a slow arpeggio | trailers, dramatic reveals, a dark product |
-| `warm` | bright plucks, soft kick, claps and shakers (best in a major key) | consumer, playful, friendly products |
-| `minimal` | pads and a soft pluck, almost no drums, a gap for speech | under a voice over, keynote calm |
-
-Energy: `0` pad only · `1` + arpeggio · `2` + drums and bass · `3` + bells and lead. Roles: `hook`
-(tension), `build` (riser and snare roll into the next section: the drop), `break` (drums out),
-`resolve` (the last chord rings). Hits: `impact`, `boom`, `crash`, `riser` (ends at `t`).
-
-Energy maps that worked, to vary with taste:
-
-- **Product brag:** hook `0` → `1 build` into the logo's opening → `2` through the tour, with a
-  `break` under one quiet or "trust" chapter and a `2 build` out of it → `3 build` into the recap →
-  `3` recap → `1 resolve` under the end card. An `impact` on the opening, a `crash` on the recap.
-- **PR brag:** `0 hook` under the problem → `1` under the before (keep it a little flat; that's the
-  point) → a `build` that drops exactly on the switch → `2`–`3` under the after → `1 resolve`.
+Everything you decide goes in `tools/sound.json`. `b sound` makes it, places it in the page, dips the
+music under every key, and tells you whether the keys are heard. Nobody here can listen, so it
+measures. The typing needs nothing from you: it follows the words.
 
 ```json
-{ "duration": 218.5, "bpm": 120, "key": "A", "mode": "minor", "style": "pulse", "seed": 3,
-  "sections": [
-    {"start": 0, "end": 6, "energy": 0, "role": "hook"},
-    {"start": 6, "end": 9, "energy": 1, "role": "build"},
-    {"start": 9, "end": 116.5, "energy": 2},
-    {"start": 116.5, "end": 122.5, "energy": 1, "role": "break"},
-    {"start": 122.5, "end": 124.5, "energy": 2, "role": "build"},
-    {"start": 124.5, "end": 206.5, "energy": 2},
-    {"start": 206.5, "end": 208.5, "energy": 3, "role": "build"},
-    {"start": 208.5, "end": 214.5, "energy": 3},
-    {"start": 214.5, "end": 218.5, "energy": 1, "role": "resolve"} ],
-  "hits": [{"t": 9.0, "kind": "impact"}, {"t": 208.5, "kind": "crash"}] }
+{
+  "music": {
+    "bpm": 112, "style": "pulse", "chords": ["Dm9", "Bbmaj7", "F/A", "C"], "arp": "skip", "drums": "half", "volume": 0.45,
+    "sections": [
+      { "start": 0, "energy": 0, "role": "hook" },
+      { "start": 6.4, "energy": 2 },
+      { "start": 17.1, "energy": 1, "role": "break" },
+      { "start": 21.4, "energy": 2, "role": "build" },
+      { "start": 23.6, "energy": 3, "chords": ["Bbmaj7", "C", "Dm", "F"] },
+      { "start": 34.3, "energy": 1, "role": "resolve" } ],
+    "hits": [{ "t": 6.43, "kind": "impact" }]
+  },
+  "effects": [
+    { "src": "impact/impactSoft_medium_001", "events": "hit", "volume": 0.5 },
+    { "src": ["keyboard/keypress-004", "keyboard/keypress-007"], "events": "key", "volume": 0.3, "min_gap": 0.09 },
+    { "src": "tools/paper.wav", "t": [3.1, 9.8], "volume": 0.4 }
+  ]
+}
 ```
 
-```bash
-docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/compose_score.py tools/score.json --out composition/assets/music/score.wav --cues tools/score.cues.json
-```
+## Music
 
-Sections are contiguous on the beat grid (120 BPM: a beat is 0.5 s). Its report replaces listening:
-about −14 LUFS, true peak ≤ −1 dBTP, the hook quieter than the main sections, each rise in energy
-louder. 120–128 BPM suits the launch look; 90–100 a keynote; a minor key is darker, a major one
-brighter. A new `seed` changes details, not levels. Pass the plan's tempo to `LaunchText.music`.
+Written for this film, from the plan above: original, so it needs no licence, and the same plan gives
+the same file. Leave `"music"` out for a film that only has its own sounds.
 
-**Bundled tracks** (`<skill-dir>/assets/music/`, "Happy Beats / Business Moves", cues in
-`cues/*.json`) are upbeat corporate loops of 1:00–2:44, licence undocumented: use one only when the
-user asks for that feel, and never for a video longer than the track.
+- **Sections** need a `start`; each runs to the next. They move to the nearest beat (`b sound` says
+  when), so put the film's big moments on the beat too: at 120 BPM a beat is 0.5 s, at 112 it is 0.536.
+- **Energy** 0 a held chord · 1 and a pulse · 2 and drums, bass · 3 and bells, a lead. **Roles**: `hook`
+  (tension), `build` (a riser and a snare roll into the next section, which lands as the drop), `break`
+  (the drums leave), `resolve` (the last chord rings).
+- **Style** `pulse` electronic, precise · `cinematic` pads, toms, booms · `warm` plucks, claps, shakers ·
+  `minimal` nearly nothing, with room for a voice.
+- **Chords** are yours: a bar each, round and round. Triads, `m 7 maj7 m7 9 maj9 m9 add9 sus2 sus4 6 dim aug`,
+  and a bass with `/`. Without them you get a plain loop in `"key"` and `"mode"`, which is what every other
+  film has.
+- **arp** `wave up down broken rock skip pulse`, a list of steps (`[0, 2, null, 3]`), or `false`. **drums**
+  `four half none`. A section can have its own `chords`, `arp` and `drums`.
+- **bpm** 84–100 is calm, 108–124 walks, 126–140 runs. It needn't be round: pick it so a bar is as long as
+  something in the film.
+- **Hits**, on any moment: `impact`, `boom`, `crash`, `riser` (it ends at `t`). **`"duck"`**: `[{ "start": 9, "end": 12,
+  "db": -40 }]` turns the music down, or off, for a stretch.
+- Shape it like the film: quiet where it's thinking, a real drop where the proud thing lands, silence if
+  silence is stronger. A track of the user's own: `"music": { "file": "assets/music/theirs.mp3", "volume": 0.4 }`.
+- `/skill/assets/music/` has five cheerful corporate loops. Their licence is undocumented: only if asked for that.
 
-## The typing sound
+## Effects
 
-Once the timeline is final, save the event log (setup.md) and build one track with a deep key hit
-per typed piece, and a copy of the music that dips 4 dB under every hit:
+`src` is a file of yours (`tools/…`, `assets/…`) or a name from the skill's library, without its
+ending; a list of them is played in turn, one for each moment. `t` is a time or a list; `events` takes every
+moment of a kind: your own `film.cue("hit", t)`, or the kit's `click`, `key`, `tap`, `select`. `min_gap` skips
+moments that come too soon after the last. `volume` runs from 0 to 1, beside music at 0.45 and keys at full: 0.2
+for something that repeats, 0.5 for something that lands. Few and quiet beats many: give a sound to what the
+viewer sees touch something.
 
-```bash
-docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/typing_track.py tools/launch-events.json --out composition/assets/sfx/typing.wav --music composition/assets/music/score.wav --music-volume 0.45 --duck-music composition/assets/music/score-ducked.wav --placed tools/typing-placed.json --transitions --cues tools/score.cues.json
-```
+| For | Use |
+|---|---|
+| a click, a press | `ui/click2`, `interface/click_003`, `interface/switch_007` |
+| keys in a field | `keyboard/keypress-001` … `-032`, several in a list |
+| something landing | `impact/impactSoft_medium_000` … `_004`, `impact/impactWood_light_000` |
+| heavy, metal, glass | `impact/impactSoft_heavy_*`, `impact/impactMetal_light_002`, `impact/impactGlass_light_001` |
+| paper, cards, rows | `casino/card-slide-1` … `-8`, `casino/card-place-1`, `casino/card-fan-1` |
+| a result, a bell | `interface/bong_001`, `impact/impactBell_heavy_000` |
+| an error | `interface/error_005`, `interface/glitch_002` |
 
-`--transitions` adds soft whooshes on scene openings and a small pop when the logo lands, skipping
-any the music already hits. With a voice over add `--under-voice`. Changing any statement's time
-means running both commands again.
+Anything else, make: `b run python3 /skill/scripts/make_sfx.py whoosh --out tools/whoosh.wav --dur 0.5` (also
+`riser boom impact blip tick shimmer wingbeats glitch`), or write your own with NumPy in `tools/` (a
+machine's hum, a pen, the wind) and name the file. `assets/sfx/sfx-analysis.md` lists every file's length
+and how harsh it is.
 
-## Effects on the product's actions
+## A voice
 
-List them in `tools/sfx.json` by event kind (`click`, `key`, `select`, `tap`, `wipe`) or by time,
-and let `sfx_tags.py` write the tags:
+Only when asked. Write it first, because it sets the pace: short spoken sentences, about 2.5 words a
+second, that add to the screen instead of reading it out.
 
 ```json
-[
-  {"src": "assets/sfx/ui/click2.ogg", "events": "click", "volume": 0.5},
-  {"src": ["assets/sfx/keyboard/keypress-004.wav", "assets/sfx/keyboard/keypress-007.wav", "assets/sfx/keyboard/keypress-010.wav"], "events": "key", "volume": 0.32, "min_gap": 0.09},
-  {"src": "assets/sfx/impact/impactSoft_medium_001.ogg", "t": [12.4], "volume": 0.5}
-]
+"voice": [{ "t": 1.2, "say": "Every refresh wiped your filters.", "as": "af_heart" }]
 ```
 
-```bash
-docker run --rm -v "<skill-dir>/scripts":/skill:ro -v "$OUT":/work -w /work brag-tools:0.8.91-r4 python3 /skill/sfx_tags.py tools/sfx.json --events tools/launch-events.json --into composition/index.html
-```
+Voices: `af_heart`, `af_nova`, `am_michael`, `am_adam`, `bf_emma`, `bm_george`. The music drops under each
+line by itself, and the keys get quieter. Use the `minimal` style.
 
-Copy each file it names from `<skill-dir>/assets/sfx/` into `composition/assets/sfx/` first.
-Sound palettes to choose from (`assets/sfx/sfx-analysis.md` lists safe picks and harsh files):
+## What it prints
 
-| Palette | Clicks | Typing in fields | Moments |
-|---|---|---|---|
-| soft (default) | `ui/click2.ogg` 0.5 | `keyboard/keypress-*` 0.3 | `impact/impactSoft_medium_*` on reveals |
-| crisp | `interface/click_003.ogg` 0.45 | keypress 0.35 | `interface/bong_001.ogg` on results |
-| playful | `interface/drop_00*.ogg` | keypress 0.35 | `casino/card-slide-1.ogg` on rows, a chime on success |
-| minimal | clicks only | none | none |
-
-`select` events fire whenever a highlight moves, including the sidebar's while a title card types:
-give them a sound only if you filter out those times, or leave them silent. Generate anything
-missing with `make_sfx.py` (`whoosh`, `riser`, `boom`, `impact`, `blip`, `tick`, `shimmer`,
-`wingbeats`, `glitch`).
-
-## Wiring and levels
-
-```html
-<audio id="music" src="assets/music/score-ducked.wav" data-start="0" data-duration="<len>" data-track-index="10" data-volume="1"
-  data-automation='{"version":1,"lanes":[{"target":"volume","points":[{"t":0,"v":0},{"t":0.3,"v":0.45},{"t":<len-2>,"v":0.45},{"t":<len>,"v":0}]}]}'></audio>
-<audio id="typing" src="assets/sfx/typing.wav" data-start="0" data-duration="<len>" data-track-index="11" data-volume="1"></audio>
-<!-- sfx:begin -->
-<!-- sfx:end -->
-```
-
-Music on track 10 at 0.45 (pass the same level to `typing_track.py --music-volume`), typing on 11,
-effects from 12 up (sfx_tags picks free tracks), voice lines from 20. Paths are relative to
-`composition/`. `finalize.py` sets the final loudness, so balance the parts, not the total.
-
-## Voice over (only when asked)
-
-Write it first: it sets the pace. Short spoken sentences that add to the screen, never read it out;
-about 2.5 words a second. One file per scene, then time the scenes to the real audio:
-
-```bash
-docker run --rm -v "$OUT":/work -w /work brag-tools:0.8.91-r4 hyperframes tts "Every refresh wiped your filters." --voice af_heart -o composition/assets/voice/vo-01.wav
-```
-
-Voices: `af_heart` (default), `af_nova`, `am_michael`, `am_adam`, `bf_emma`, `bm_george`, and
-Spanish, French, Japanese and Mandarin ones. Use the `minimal` music style, dipped to 0.12–0.15 under
-each line (`duck` windows in the score plan), the voice at 1.0 on its own track per line.
-
-## Credits
-
-`credits.md` lists every file that isn't original and isn't the project's: bundled effects (CC0,
-Kenney), fonts and their licences, downloaded icons (their licence), any sourced recording. Composed
-music and generated effects are original.
+A row for each section with its loudness: a section that should feel bigger should be louder than the
+one before it. Then `typing heard`, which must say so; if it says `BURIED`, add `"typing": { "duck": 6 }`.
+(`"typing": false` silences the keys: only when the user asks for no typing sound.)
+The finished film is brought to −14 LUFS, so balance the parts and leave the total alone.
