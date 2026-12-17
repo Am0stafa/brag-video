@@ -5,7 +5,7 @@
  * (Hyperframes' own bundle and runtime, the same Chrome in the same frame-by-frame mode), seeks it
  * the same way, and takes a JPEG of each moment. Two things make it fast: one browser per worker,
  * and drawing the page at the size that is asked for. A full-size frame costs about 130 ms here, a
- * quarter-size one about 20, so every frame of a 40-second film takes a few seconds.
+ * half-size one about 45, so every frame of a 40-second film takes several seconds, not a minute.
  *
  *   node grab.mjs job.json
  *

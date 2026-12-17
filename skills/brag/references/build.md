@@ -24,7 +24,7 @@ DOM and SVG work as well as canvas: tween them on `film.tl` (GSAP), or set their
 files beside `index.html`, the `Film()` call included; load them with `<script src>`.
 
 Already there, so don't write them again: `Film.keys` (values through keyframes), `Film.spring`, `Film.lens`
-(a camera that flies from one line to all of a flat world and back), `Film.eye` (a camera in space),
+(a camera that flies from one line to all of a flat world and back, over a canvas or a page), `Film.eye` (a camera in space),
 `Film.grain` and `Film.glow` (paper, light), `Film.rand` and `Film.noise`, `film.cursor` (a mouse that clicks).
 
 ## The typed words
@@ -48,7 +48,9 @@ Already there, so don't write them again: `Film.keys` (values through keyframes)
   Over another ground, `theme: { bg, ink, accent, palette, backdrop: "flat" }` on that statement.
 - **How fast:** a word lands every 0.14 s and the lit word's letters every 0.07 s, so four words take about
   0.8 s and seven 1.3. Then they are read: four words want about 2 s on screen in all, seven about 2.5. Write
-  the words first and hang the picture on their times (`a.built`, `a.end`). Lines are 1.3 of the size apart.
+  the words first and hang the picture on their times (`a.built`, `a.end`). The lit word settles on its colour a
+  second after it starts. Lines are 1.3 of the size apart. One line too wide for the frame is broken into
+  more; give your own `lines` where the meaning breaks.
 - `data-read` on the element holding any other text a viewer must read, and `look` times it too. Text drawn
   on a canvas can't be timed: count 0.3 s a word yourself.
 
@@ -117,11 +119,12 @@ A picture is enough for a screen that is only seen. Anything that moves, or is p
   computer's own system font isn't yours to copy into the film's folder; Inter is close to Apple's.
 - Colours given to `Film()` are hex. `b run python3 /skill/scripts/css_colors.py --file tokens.css` turns
   `oklch()` and `hsl()` tokens into hex.
-- Keep the line `window.__timelines = window.__timelines || {};`.
 - Logos and icons: the exact SVG from the project, or `curl` it from its icon set; paste the path in.
 - A clip of the user's (`<video>` with `data-start` and `data-duration`) plays in the render.
-- Anything that should sit over text on purpose needs `data-layout-ignore`; text that overlaps text on
-  purpose needs `data-layout-allow-overlap` on each piece of text itself.
+- What `check` is meant to leave alone, say on the element around it: `data-layout-ignore` for a part that is
+  blurred, dimmed or covered on purpose (contrast included, so judge that part by eye), or that sits over text;
+  `data-layout-allow-overflow` for one a camera moves out of the frame. Text that overlaps text on purpose
+  needs `data-layout-allow-overlap` on each piece of text itself.
 
 ## More tools
 

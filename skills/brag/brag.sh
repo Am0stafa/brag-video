@@ -63,7 +63,7 @@ inside() {
   local cmd="${1:-help}"; [ $# -gt 0 ] && shift
   local tag; tag="$(printf '%s' "$out" | cksum | cut -d' ' -f1)"
   case "$cmd" in
-    help|-h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; docker_on; docker run --rm -v "$SKILL":/skill:ro "$IMAGE" python3 /skill/scripts/studio.py --help | sed -n '5,24p'; return ;;
+    help|-h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; docker_on; docker run --rm -v "$SKILL":/skill:ro "$IMAGE" python3 /skill/scripts/studio.py --help | sed -n '5,25p'; return ;;
     stop) docker ps -q --filter "label=brag.film=$tag" | while read -r id; do docker stop "$id" >/dev/null && echo "stopped $id"; done; return ;;
     look|sound|check|film|fonts|add|run|edit|shot) ;;
     *) fail "no command \"$cmd\": look, edit, sound, check, film, fonts, shot, add, run or stop" ;;

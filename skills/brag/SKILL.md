@@ -86,7 +86,7 @@ The owner is tired of these. Each is what comes out when nobody decides, so it s
 bash "<skill-dir>/brag.sh" new "$OUT"          # the free starter; or: new "$OUT" tour, new "$OUT" compare, then portrait or square
 "$OUT/b" fonts "Family Name:400..700"          # from Google Fonts, wired into the page
 "$OUT/b" look 12.5 20 --full                   # frames at full size, in a second or two
-"$OUT/b" look                                  # the whole film, in about ten: a sheet, its joins, reading times, pace, flashes, errors
+"$OUT/b" look                                  # the whole film, in ten to thirty: a sheet, its joins, reading times, pace, flashes, errors
 "$OUT/b" look 3.2 8 4-6                        # only these moments, and twelve frames across a stretch
 "$OUT/b" edit composition/index.html           # many replacements at once (build.md), with a look in the same command
 "$OUT/b" shot https://their-site.example       # a picture of a real page
@@ -100,8 +100,8 @@ Make the frame that sells the film first, with the real content in it, and look 
 **5. Sound and finish.** Write `tools/sound.json` ([references/sound.md](references/sound.md)) to the times `look` printed, then:
 
 ```bash
-"$OUT/b" sound                                 # music, typing, effects, voice: made, placed and judged
-"$OUT/b" film                                  # in the background: check, render, loudness, poster, and the proof
+"$OUT/b" sound && "$OUT/b" check               # music, typing, effects, voice: made, placed and judged; then what would stop the render
+"$OUT/b" film                                  # in the background: the render, its loudness, the poster, and the proof
 ```
 
 `film` stops before rendering when something can't be read or the page has errors, and says what. People see the first frame before they press play, so open on a picture worth pressing. When it's done, look at the sheets it names.

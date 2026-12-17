@@ -18,8 +18,8 @@ Runs inside the brag-tools image, in the film's folder (brag.sh starts it: `<fil
   shot <page>              a picture of a web page, a local site or a folder of HTML (shot.mjs has its options)
   add three [--also glob]  an npm package's browser files into assets/vendor/
 
-`look` draws small: a quarter-size frame costs a sixth of a full one, so it can see every frame of
-a film sooner than the renderer would draw a tenth of it. `film` renders at full size, once.
+`look` draws small: a half-size frame costs a third of a full one and needs no encoding, so it sees every
+frame of a film in a fraction of the time a render takes. `film` renders at full size, once.
 """
 import argparse
 import concurrent.futures as cf
@@ -45,7 +45,8 @@ EVENTS = "tools/launch-events.json"
 SOUND, SOUND_STATE = "tools/sound.json", "tools/.sound-state.json"
 BEGIN, END = "<!-- sound:begin -->", "<!-- sound:end -->"
 FONTS_BEGIN, FONTS_END = "/* fonts:begin */", "/* fonts:end */"
-CELL = 5            # px of a quarter-size frame averaged into one cell for the measurements
+SMALL = 480         # px along the long side of the pictures on a sheet, and of those measured
+CELL = 5            # px of such a picture averaged into one cell for the measurements
 WORKERS = max(2, min(10, (os.cpu_count() or 4) - 2))
 QUIET_ENV = dict(os.environ, HYPERFRAMES_NO_UPDATE_CHECK="1", HYPERFRAMES_NO_AUTO_INSTALL="1")
 
@@ -146,10 +147,11 @@ def cells(img):
     """A small picture averaged into CELL-pixel squares, 0..1, gamma as shown."""
     a = np.asarray(img, np.float32) / 255
     h, w = a.shape[0] // CELL * CELL, a.shape[1] // CELL * CELL
-    return a[:h, :w].reshape(h // CELL, CELL, w // CELL, CELL, 3).mean((1, 3))
+    return a[:h, :w].reshape(h // CELL, CELL, w // CELL, CELL, 3).mean((1, 3)).astype(np.float16)
 
 
 def linear(a):
+    a = a.astype(np.float32)
     return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
 
@@ -171,9 +173,9 @@ def measure(small, times, dur, fps=30):
     import flash_check
     step = (times[-1] - times[0]) / max(1, len(times) - 1) if len(times) > 1 else 1 / fps
     skipped = round(step * fps) > 1
-    diff = np.abs(np.diff(small, axis=0))
-    move = diff.mean((1, 2, 3)) / step            # how much of the picture changes, per second
-    peak = diff.max((1, 2, 3)) / max(1, step * 30)
+    diff = [np.abs(small[i + 1].astype(np.float32) - small[i]) for i in range(len(small) - 1)]
+    move = np.array([d.mean() for d in diff]) / step            # how much of the picture changes, per second
+    peak = np.array([d.max() for d in diff]) / max(1, step * 30)
     bars = "▁▂▃▄▅▆▇█"
     secs = []
     for s in range(int(np.ceil(dur))):
@@ -186,27 +188,35 @@ def measure(small, times, dur, fps=30):
     still = [(a, b) for a, b in still if b < dur - 0.6 or b - a > 3.5]   # an ending may rest
     if still:
         say("still", "nothing moves at " + ", ".join(f"{span(a, b)} ({b - a:.1f} s)" for a, b in still))
-    flat = np.array([np.mean(np.abs(f - np.median(f.reshape(-1, 3), 0)).max(-1) < 0.03) for f in small])
+    flat = np.array([np.mean(np.abs(f - np.median(f.reshape(-1, 3), 0)).max(-1) < 0.03) for f in small.astype(np.float32)])
     empty = runs(flat > 0.985, times, 0.7)
     if empty:
         say("empty", "almost nothing on screen at " + ", ".join(span(a, b) for a, b in empty)
             + (". The first frame is what people see before they press play: `film --poster <moment>` puts another there" if empty[0][0] < 0.04 else ""))
-    lines, worst, where = flash_check.report(linear(small), 1 / step)
+    # a long film in parts, each with the last two seconds of the one before: a flash takes less than one
+    lines, worst, where, part, lap = [], 0, "", max(60, int(40 / step)), int(2 / step)
+    for a in range(0, len(small), part):
+        a0 = max(0, a - lap)
+        got = flash_check.report(linear(small[a0: a + part]), 1 / step, times[a0])
+        lines += [ln for ln in got[0] if ln not in lines]
+        if got[1] > worst or not where:
+            worst, where = got[1], got[2]
     for ln in lines:
         say("FLASHES", ln)
     if skipped and not lines:
         say("flashes", f"not known: a slow page, so only one frame in {round(step * fps)} was looked at. `look --budget 120` sees them all")
     else:
         say("flashes", f"{'TOO MANY' if lines else 'ok'}: at most {worst:g} in any second (limit 3)"
-            + (f". That is the limit, and the finished file can measure one more: calm {where}" if worst == 3 else ""))
+            + (f". Its busiest second is at the limit, so leave it no busier: {where}" if worst == 3 else ""))
     return bool(lines)
 
 
-def joins(frames, times, name="joins"):
+def joins(small, picture, times, name="joins"):
     """The biggest changes from one frame to the next: each just before, just after, and a fifth of a second on.
     Where a cut, a hand-over or a slide goes wrong, it goes wrong here."""
-    small = np.stack([f[1] for f in frames])
-    d = np.abs(np.diff(small, axis=0)).mean((1, 2, 3))
+    d = np.array([np.abs(small[i + 1].astype(np.float32) - small[i]).mean() for i in range(len(small) - 1)])
+    if not len(d):
+        return
     floor, picked = max(0.02, 4 * float(np.median(d))), []
     for i in np.argsort(-d):
         if d[i] < floor or len(picked) == 12:
@@ -217,11 +227,12 @@ def joins(frames, times, name="joins"):
     for i in sorted(picked):
         late = int(np.argmin(np.abs(np.array(times) - times[i + 1] - 0.2)))
         for k in (i, i + 1, late):
-            w, h = frames[k][0].size
-            tiles.append((frames[k][0].resize((320, round(320 * h / w)), Image.LANCZOS), f"{stamp(times[k])} s"))
+            img = picture(k)
+            w = 320 if img.width >= img.height else 200
+            tiles.append((img.resize((w, round(w * img.height / img.width)), Image.LANCZOS), f"{stamp(times[k])} s"))
     if tiles:
         path = sheets(tiles, name, 6, per=36)[0][0]
-        say("joins", f"{path}  the {len(picked)} biggest changes: just before, just after, 0.2 s later")
+        say("joins", f"{path}  the biggest change{f's ({len(picked)})' if len(picked) > 1 else ''}: just before, just after, 0.2 s later")
 
 
 def errors_in(notes):
@@ -271,6 +282,8 @@ def words(data, table=True):
     """Print the reading table; returns the rows that can't be read."""
     rows = [dict(r, kind="typed") for r in (data.get("statements") or [])] + [dict(r, kind="text") for r in (data.get("read") or [])]
     rows.sort(key=lambda r: r["at"])
+    for r in rows:
+        r["ok"] = r["ok"] or (not r.get("never") and r["short"] < 0.05)
     short = [r for r in rows if not r["ok"]]
     wide = info()["w"]
     for r in rows:
@@ -358,8 +371,12 @@ def cmd_look(a):
         say("took", f"{time.time() - t0:.1f} s")
         return 0
 
+    for old in glob.glob("review/at-*.jpg") + glob.glob("review/full-*.jpg"):
+        if time.time() - os.path.getmtime(old) > 600:      # of a film that has changed since
+            os.unlink(old)
     probe = [round(dur * (i + 0.5) / 10, 2) for i in range(10)]
-    k = 480 / max(c["w"], c["h"])
+    # half size: at a quarter, a fine pattern flickers in ways the film doesn't, and flashes were miscounted
+    k = 2 * SMALL / max(c["w"], c["h"])
     with cf.ThreadPoolExecutor(2) as pool:
         log = pool.submit(events)
         out, res = grab([{"name": "scan", "scale": k, "fps": 30, "duration": dur, "budget": a.budget, "workers": WORKERS, "quality": 85},
@@ -369,21 +386,22 @@ def cmd_look(a):
         data = log.result()
     times = res["times"]["scan"]
 
-    def load(i):
-        img = Image.open(f"{out}/scan/{i:05d}.jpg").convert("RGB")
-        return img, cells(img)
+    def picture(i):
+        img = Image.open(f"{out}/scan/{i:05d}.jpg")
+        img.draft("RGB", (img.width // 2, img.height // 2))      # decoded at half its size: an average, not a pick
+        return img.convert("RGB")
     with cf.ThreadPoolExecutor(WORKERS) as pool:
-        seen = list(pool.map(load, range(len(times))))
+        small = np.stack(list(pool.map(lambda i: cells(picture(i)), range(len(times)))))
     every = a.every or next(s for s in (0.5, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 60) if dur / s <= 40)
     want = [every * (i + 0.5) for i in range(int(dur / every))]
     near = [int(np.argmin(np.abs(np.array(times) - w))) for w in want]
-    made = sheets([(seen[i][0], f"{stamp(times[i])} s") for i in near], "film", 7 if portrait else 4, per=21 if portrait else 20)
+    made = sheets([(picture(i), f"{stamp(times[i])} s") for i in near], "film", 7 if portrait else 4, per=21 if portrait else 20)
     say("film", f"{stamp(dur)} s, {c['w']}×{c['h']}; {len(times)} frames looked at")
     for path, first, last in made:
         say("sheet", f"{path}  {first} to {last}, one every {every:g} s")
-    joins(seen, times)
+    joins(small, picture, times)
     short = words(data)
-    flashing = measure(np.stack([s[1] for s in seen]), times, dur)
+    flashing = measure(small, times, dur)
     bad = order_differs(out, probe)
     if bad:
         say("ORDER", "these moments depend on what was drawn before them, so the render will be wrong there: "
@@ -695,7 +713,16 @@ def sound_stale(data):
 
 # ------------------------------------------------------------------ check, film
 
-def start_check(comp=COMP):
+def copy_to(folder, html, *more):
+    """The composition, copied where a tool can work on it while the page goes on being edited."""
+    shutil.copytree(COMP, folder, ignore=shutil.ignore_patterns("snapshots", "renders"))
+    if "window.__timelines" not in html:      # the renderer's lint looks for this line in the page itself, not in its scripts
+        html = re.sub(r"(<head[^>]*>)", r"\1\n<script>window.__timelines = window.__timelines || {};</script>", html, count=1)
+    open(f"{folder}/index.html", "w", encoding="utf-8").write(html)
+    return folder
+
+
+def start_check(comp):
     os.makedirs("tools", exist_ok=True)
     return subprocess.Popen(["hyperframes", "check", "--json"], stdout=open("tools/check.json", "w"), stderr=open("tools/check.err", "w"),
                             cwd=comp, env=QUIET_ENV, start_new_session=True)
@@ -715,7 +742,8 @@ def end_check(proc):
 
 def cmd_check(a):
     t0 = time.time()
-    errors, lines = end_check(start_check())
+    with tempfile.TemporaryDirectory() as tmp:
+        errors, lines = end_check(start_check(copy_to(f"{tmp}/composition", page())))
     for i, ln in enumerate(lines):
         if i == 0:
             say("check", ln.replace("check: ", ""))
@@ -785,7 +813,7 @@ def share(video):
 
 def watch(video, c, dur, fps):
     """One pass over the finished file: the sheet, and the same measurements as `look`."""
-    k = 480 / max(c["w"], c["h"])
+    k = SMALL / max(c["w"], c["h"])
     w, h = round(c["w"] * k / 2) * 2, round(c["h"] * k / 2) * 2
     p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", video, "-vf", f"scale={w}:{h}:flags=area:in_color_matrix=bt709:in_range=tv,format=rgb24",
                           "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
@@ -838,14 +866,15 @@ def cmd_film(a):
     # the render works on a copy, so nothing it adds ever shows up in the composition
     work = tempfile.mkdtemp(prefix="brag-film-")
     stage, plain = os.path.join(work, "film", "composition"), os.path.join(work, "check", "composition")
-    for d in (stage, plain):
-        shutil.copytree(COMP, d, ignore=shutil.ignore_patterns("snapshots", "renders"))
+    copy_to(plain, html)
+    cover = html
+    if baked:
+        root = re.search(r'<[^>]*\bdata-composition-id="[^"]*"[^>]*>', html, re.S)
+        cover = (html[:root.end()] + '\n<img id="brag-poster" class="clip" data-start="0" data-duration="0.02" data-track-index="90" src="brag-poster.png" alt="" '
+                 'data-layout-ignore style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2147483647" />' + html[root.end():])
+    copy_to(stage, cover)
     if baked:
         still.save(f"{stage}/brag-poster.png")
-        root = re.search(r'<[^>]*\bdata-composition-id="[^"]*"[^>]*>', html, re.S)
-        tag = ('\n<img id="brag-poster" class="clip" data-start="0" data-duration="0.02" data-track-index="90" src="brag-poster.png" alt="" '
-               'data-layout-ignore style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 2147483647" />')
-        open(f"{stage}/index.html", "w", encoding="utf-8").write(html[:root.end()] + tag + html[root.end():])
     say("render", f"{stamp(dur)} s at {c['w']}×{c['h']}, {fps:g} fps, {a.workers or WORKERS} browsers. It works on a copy: go on editing if you like")
     raw = os.path.abspath("tools/.render.mp4")
     log = open("tools/render.log", "w")

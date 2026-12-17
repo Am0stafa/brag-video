@@ -70,7 +70,7 @@ viewer sees touch something.
 | an error | `interface/error_005`, `interface/glitch_002` |
 
 Anything else, make: `b run python3 /skill/scripts/make_sfx.py whoosh --out tools/whoosh.wav --dur 0.5` (also
-`riser boom impact blip tick shimmer wingbeats glitch`), or write your own with NumPy in `tools/` (a
+`riser boom impact blip tick shimmer wingbeats glitch hum crackle scribble bleep whistle`), or write your own with NumPy in `tools/` (a
 machine's hum, a pen, the wind) and name the file. `assets/sfx/sfx-analysis.md` lists every file's length
 and how harsh it is.
 

@@ -23,12 +23,11 @@
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080">
-      <canvas id="world" width="1920" height="1080"></canvas>
+      <canvas id="world"></canvas>
       <!-- sound:begin -->
       <!-- sound:end -->
     </div>
     <script>
-      window.__timelines = window.__timelines || {};   // the renderer's lint looks for this line
       Film({ bg: "#101014", ink: "#ffffff", accent: "#ffb02e", palette: ["#ffb02e", "#4cc9f0", "#f72585"], bpm: 120 }, async (film) => {
         const c = film.canvas("world");
         film.say({ at: 0.4, lines: ["The words are {typed}."], left: 120, top: 110, size: 88, exit: "none" });

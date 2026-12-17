@@ -64,6 +64,9 @@ docker run --rm -v "$OUT/source":/src -v "$OUT/tools":/out -w /src rust:1-slim s
 - Keep the raw output in `tools/` and draw from that file, so the film can't drift from the run.
 - For a web app or a project with a site, `b shot` photographs its pages: the live site, a folder of HTML, or
   its own dev server running in a container (build.md).
+- When it can't run in a container (a Mac or phone app), part of it usually can: take its rules, its patterns
+  or its maths out of the source, run those on the data you show, and draw its screens from its code and its
+  assets. Say in your message that the app itself wasn't run.
 - A measurement belongs to the machine it was made on. Yours ran in a container on this laptop; the
   project's own published numbers usually say it better. Show one or the other, with its conditions
   in a small line, and never mix the two in one comparison.

@@ -100,8 +100,8 @@ def flashes(out, fps):
     return worst, place
 
 
-def report(rgb, fps):
-    """rgb: frames x cells high x cells wide x 3, in linear light. Returns (a line for each stretch over the
+def report(rgb, fps, t0=0.0):
+    """rgb: frames x cells high x cells wide x 3, in linear light, the first of them at t0. Returns (a line for each stretch over the
     limit, the most flashes in any second, where that second is). studio.py calls this on the frames it has drawn."""
     H, W = rgb.shape[1], rgb.shape[2]
     WW, WH = W // 3, H // 3
@@ -124,12 +124,12 @@ def report(rgb, fps):
                 groups.append([f, f])
         for f0, f1 in groups:
             x, y = place[f0 + int(worst[f0:f1 + 1].argmax())]
-            lines.append(f"{name}: {max(0, f0 / fps - 1):.2f}–{f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
+            lines.append(f"{name}: {t0 + max(0, f0 / fps - 1):.2f}–{t0 + f1 / fps:.2f} s, up to {worst[f0:f1 + 1].max():g} in a second "
                          f"(limit {LIMIT}), worst in the part from {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down")
     worst, place = max((general, reds), key=lambda g: g[0].max())
     f = int(worst.argmax())
     x, y = place[f]
-    where = f"{max(0, f / fps - 1):.2f}–{f / fps:.2f} s, {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down"
+    where = f"{t0 + max(0, f / fps - 1):.2f}–{t0 + f / fps:.2f} s, {100 * x // W}% to {100 * (x + WW) // W}% across and {100 * y // H}% to {100 * (y + WH) // H}% down"
     return lines, worst.max(), where
 
 
