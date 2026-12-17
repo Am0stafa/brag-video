@@ -1,20 +1,21 @@
 #!/bin/sh
-# The launch engine's tests. Run them inside the brag-tools image, never on the host:
+# /brag's tests. Run them inside the brag-tools image, never on the host:
 #
-#   docker run --rm --shm-size=2g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
+#   docker run --rm --shm-size=4g -v "$PWD":/repo -w /repo brag-tools:0.8.91-r4 sh tests/run-tests.sh
 #
-# For each page in tests/compositions/ and the skill's own example, it builds a composition from
+# For each page in tests/compositions/ and the skill's own starters, it builds a composition from
 # the image's blank template with the current engine (skills/brag/assets/launch) and the Geist
 # font, then checks four things:
 #   1. hyperframes lint passes;
 #   2. hyperframes check, sampled at every tween boundary, finds no errors and no warnings;
 #   3. every statement can be read (launch_events.cjs --strict);
 #   4. the same frames drawn forward, backward and shuffled look the same (seek-test.cjs).
-# A page with scenes of its own (free) also has its frames compared by pixels (frame_order.py), and a
-# page built to fail (unsafe, without the engine) must be caught by that check and by the reading-time check. The flash
-# check (flash_check.py) is tested on small generated clips (flash): three to catch, three to pass.
-# The results stay in tests/.work/<name>/ (ignored by Git). The font is downloaded once, so the
-# container needs the network.
+# Pages with scenes of their own (free, film) are also looked at with `look`, whose frame-order check
+# compares pixels, and a page built to fail (unsafe) must be caught by it. `studio` makes a whole film
+# from the free starter: fonts, sound, look, film. `typing` holds the typing to the sound it has always
+# had, and `flash` tries the flash check on small generated clips: three to catch, three to pass.
+# The results stay in tests/.work/<name>/ (ignored by Git). Fonts are downloaded, so the container
+# needs the network.
 set -u
 # One container runs many commands here. With an update check on, the pinned Hyperframes installs
 # a newer version in the background as soon as no hyperframes command is running, and the next
@@ -62,22 +63,63 @@ test_page() {
   else echo "   frame order: FAILED"; tail -30 "$dir/seek.txt"; failed=$((failed + 1)); fi
 }
 
+# the film's folder the way brag.sh makes it: composition/, tools/, and `b` replaced by studio.py itself
+studio() { (cd "$1" && shift && python3 "$OLDPWD/$SKILL/scripts/studio.py" "$@"); }
+as_film() { rm -rf "$WORK/$1-film"; mkdir -p "$WORK/$1-film/tools"; cp -R "$WORK/$1" "$WORK/$1-film/composition"; }
+
 # a page with a canvas or WebGL: its frames compared by pixels, which seek-test.cjs can't see
-test_pixels() {
-  if python3 "$SKILL/scripts/frame_order.py" "$WORK/$1" > "$WORK/$1/pixels.txt" 2>&1; then echo "   pixels: $(tail -1 "$WORK/$1/pixels.txt")"
-  else echo "   pixels: FAILED"; cat "$WORK/$1/pixels.txt"; failed=$((failed + 1)); fi
+test_look() {
+  as_film "$1"
+  if studio "$WORK/$1-film" look > "$WORK/$1/look.txt" 2>&1; then echo "   look: $(grep '^order' "$WORK/$1/look.txt"); $(grep '^took' "$WORK/$1/look.txt")"
+  else echo "   look: FAILED"; cat "$WORK/$1/look.txt"; failed=$((failed + 1)); fi
 }
 
 # the page built to fail: passing it is the failure
 test_unsafe() {
   build_page unsafe tests/compositions/unsafe.html
   echo "== unsafe (must be caught)"
-  python3 "$SKILL/scripts/frame_order.py" "$dir" > "$dir/pixels.txt" 2>&1
-  if [ $? -eq 1 ] && grep -q "DIFFERENT at" "$dir/pixels.txt"; then echo "   pixels: caught: $(tail -1 "$dir/pixels.txt")"
-  else echo "   pixels: NOT CAUGHT"; cat "$dir/pixels.txt"; failed=$((failed + 1)); fi
-  node "$SKILL/scripts/launch_events.cjs" "$dir/index.html" --strict > "$dir/reading.txt" 2>&1
-  if [ $? -eq 1 ] && grep -q "SHORT" "$dir/reading.txt" && grep -q "NEVER WHOLE  *One half" "$dir/reading.txt"; then echo "   reading time: caught: $(grep -c -E 'SHORT [0-9]|NEVER WHOLE  ' "$dir/reading.txt") of 2 unreadable texts"
-  else echo "   reading time: NOT CAUGHT"; cat "$dir/reading.txt"; failed=$((failed + 1)); fi
+  as_film unsafe
+  studio "$WORK/unsafe-film" look > "$dir/look.txt" 2>&1
+  if [ $? -eq 1 ] && grep -q "^ORDER" "$dir/look.txt"; then echo "   look: caught a canvas that remembers its last frame"
+  else echo "   look: ORDER NOT CAUGHT"; cat "$dir/look.txt"; failed=$((failed + 1)); fi
+  if grep -q "SHORT by" "$dir/look.txt" && grep -q "One half.*NEVER WHOLE" "$dir/look.txt"; then echo "   look: caught both texts nobody could read"
+  else echo "   look: READING NOT CAUGHT"; cat "$dir/look.txt"; failed=$((failed + 1)); fi
+  studio "$WORK/unsafe-film" film > "$dir/film.txt" 2>&1
+  if [ $? -ne 0 ] && grep -q "not rendered" "$dir/film.txt" && [ ! -f "$WORK/unsafe-film/brag.mp4" ]; then echo "   film: refused to render it"
+  else echo "   film: DID NOT REFUSE"; cat "$dir/film.txt"; failed=$((failed + 1)); fi
+}
+
+# a whole film from the free starter, the way an agent makes one
+test_studio() {
+  echo "== studio"
+  dir="$WORK/studio"; mkdir -p "$dir/tools"
+  cp -R /opt/brag/templates/landscape "$dir/composition"
+  mkdir -p "$dir/composition/assets/launch"
+  cp "$SKILL"/assets/launch/*.js "$SKILL"/assets/launch/*.css "$dir/composition/assets/launch/"
+  cp "$SKILL/assets/launch/film.html" "$dir/composition/index.html"
+  cp tests/studio-sound.json "$dir/tools/sound.json"
+  ok=1
+  cp tests/studio-data.json "$dir/composition/assets/data.json"
+  (cd "$dir" && python3 "$OLDPWD/$SKILL/scripts/edit.py" composition/index.html < "$OLDPWD/tests/studio-edits.txt") > "$dir/edit.txt" 2>&1 || ok=0
+  studio "$dir" fonts "Geist:600" > "$dir/fonts.txt" 2>&1 || ok=0
+  sed -i 's/--lt-font: sans-serif/--lt-font: "Geist"/' "$dir/composition/index.html"
+  studio "$dir" sound > "$dir/sound.txt" 2>&1 || ok=0
+  studio "$dir" look > "$dir/look.txt" 2>&1 || ok=0
+  studio "$dir" film --out plain.mp4 --quality draft > "$dir/plain.txt" 2>&1 || ok=0
+  studio "$dir" film --poster 4.5 > "$dir/film.txt" 2>&1 || ok=0
+  if [ "$ok" -eq 1 ] && python3 tests/studio-check.py "$dir"; then :; else echo "   studio: FAILED"; cat "$dir"/*.txt; failed=$((failed + 1)); fi
+}
+
+# the typing is the owner's signature: the same events must keep giving the same sound
+test_typing() {
+  echo "== typing"
+  dir="$WORK/typing"; mkdir -p "$dir"
+  python3 "$SKILL/scripts/typing_track.py" --one "$dir/key.wav" > /dev/null
+  python3 "$SKILL/scripts/typing_track.py" tests/typing-events.json --out "$dir/typing.wav" > "$dir/typing.txt"
+  node tests/typing-rhythm.cjs "$SKILL" > "$dir/rhythm.txt" 2>&1
+  (cd "$dir" && sha256sum key.wav typing.wav rhythm.txt) > "$dir/now.txt"
+  if cmp -s "$dir/now.txt" tests/typing.sha256; then echo "   the key, a track of keys and the words' rhythm: unchanged"
+  else echo "   typing: CHANGED"; diff tests/typing.sha256 "$dir/now.txt"; failed=$((failed + 1)); fi
 }
 
 # the flash check on clips with a known answer: <name> <caught|ok> <brightness of each pixel, or red>
@@ -113,16 +155,13 @@ run_page tour "$SKILL/assets/launch/tour.html" ""
 run_page compare "$SKILL/assets/launch/compare.html" ""
 run_page free tests/compositions/free.html ""
 if wanted free; then
-  test_pixels free
+  test_look free
   # the label's lines are separate blocks: they must not run together into one word
   if grep -qE "^ +1 .* 4 +[0-9.]+ +[0-9.]+ +[0-9.]+ +ok +Fourteen birds, one wire" "$WORK/free/reading.txt"; then echo "   word count: ok"
   else echo "   word count: FAILED"; cat "$WORK/free/reading.txt"; failed=$((failed + 1)); fi
-  # the typed statements log their pieces, so the key sound can be made for a film like this too
-  if node "$SKILL/scripts/launch_events.cjs" "$WORK/free/index.html" "$WORK/free/events.json" > /dev/null 2>&1 \
-    && python3 "$SKILL/scripts/typing_track.py" "$WORK/free/events.json" --out "$WORK/free/typing.wav" --placed "$WORK/free/placed.json" > "$WORK/free/typing.txt" 2>&1 \
-    && [ "$(python3 -c "import json; d = json.load(open('$WORK/free/placed.json')); print(len(d if isinstance(d, list) else d['events']))")" -ge 10 ]; then echo "   typing sound: ok"
-  else echo "   typing sound: FAILED"; cat "$WORK/free/typing.txt"; failed=$((failed + 1)); fi
 fi
+if wanted studio; then test_studio; fi
+if wanted typing; then test_typing; fi
 if wanted unsafe; then test_unsafe; fi
 if wanted flash; then test_flash; fi
 

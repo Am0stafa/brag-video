@@ -1,0 +1,13 @@
+<<<<
+        const c = film.canvas("world");
+====
+        const c = film.canvas("world"), data = await film.json("assets/data.json");   // loaded first: the renderer has to wait for it
+>>>>
+<<<<
+        film.say({ at: 0.4, lines: ["The words are {typed}."], left: 120, top: 110, size: 88, exit: "none" });
+====
+        const a = film.say({ at: 0.4, lines: ["The words are {" + data.word + "}."], left: 120, top: 110, size: 88, hold: 1.4 });
+        const b = film.say({ at: a.end, lines: ["They end at the same {edge}."], left: 120, top: 110, size: 88, exit: "none" });
+        film.cue("second", a.end);
+        film.canvas("world").canvas.dataset.edges = [a.left, b.left, a.top, b.top].join();
+>>>>

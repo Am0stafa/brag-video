@@ -1,0 +1,5 @@
+{ "duration": 8, "events": [
+  {"t": 0.40, "kind": "piece"}, {"t": 0.467, "kind": "piece"}, {"t": 0.567, "kind": "piece"}, {"t": 0.70, "kind": "word"}, {"t": 0.833, "kind": "word"},
+  {"t": 1.0, "kind": "word"}, {"t": 1.067, "kind": "letter"}, {"t": 1.133, "kind": "letter"}, {"t": 1.2, "kind": "letter"}, {"t": 1.267, "kind": "letter"},
+  {"t": 2.5, "kind": "mark"}, {"t": 3.2, "kind": "open"}, {"t": 4.0, "kind": "slot"}, {"t": 4.37, "kind": "slot"}, {"t": 4.74, "kind": "slot"},
+  {"t": 5.5, "kind": "char"}, {"t": 5.533, "kind": "char"}, {"t": 5.6, "kind": "char"}, {"t": 5.7, "kind": "char"}, {"t": 6.2, "kind": "word"} ] }
