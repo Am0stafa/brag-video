@@ -90,8 +90,8 @@ In `brag-output/` in your project (kept out of Git with a local exclude line):
 
 | File | What it is |
 |---|---|
-| `brag.mp4` | the film, with the poster as its first frame, at −14 LUFS |
-| `brag.jpg` | the poster |
+| `brag.mp4` | the film, at −14 LUFS |
+| `brag.jpg` | the poster, one frame of the film at full size |
 | `brag-share.mp4` | a lighter copy, only when the film is over 50 MB |
 | `brag-plan.md` | the facts and where each came from, the ideas, the one it chose, the shots |
 | `credits.md` | the licences of anything that isn't original |
@@ -102,21 +102,21 @@ The agent ends with what the film claims, what it left out, a line to post with 
 
 ## How it got fast
 
-Measured on an M1 Max, on the same 40-second film in which every pixel moves (a product tour is about twice as quick):
+Measured on an M1 Max, on one 40-second film in which every pixel moves (a product tour takes half to two thirds as long). "Before" is the same work, with the same checks, done by the previous scripts, one command a step:
 
 | | Before | Now |
 |---|---|---|
 | See the whole film and measure it | 66 s: a draft render, a sheet, a flash check | 26 s: `look`, every frame |
 | See one frame at full size | 4 s | 1 to 2 s |
 | Compose its music | 13 s | 7 s |
-| From a finished page to a finished file | 211 s over seven commands | 78 s: `film` |
-| What the agent reads | 76 KB in nine guides | 41 KB in five files |
+| From a finished page to a finished file | 211 s, seven commands | 78 s, one: `film` |
 
 - **It never renders to look.** `look` draws the film small in eight browsers at once, the way the renderer does, and skips the encoding.
 - **Nothing is encoded twice.** The finishing step used to re-encode the whole film to change one frame.
-- **All the cores work.** The renderer used four of them by itself.
+- **More cores work.** The renderer ran four browsers by itself; on a ten-core Mac it now runs eight.
+- **There is less to read.** The instructions are 41 KB in five files. They were 209 KB in twelve.
 
-A film takes the agent 30 to 45 minutes from your sentence to the file. Most of that is thinking: in the quickest test run (a vertical 22-second film), the commands took 6 of the 31 minutes.
+The four test films took the agent 56, 47, 39 and 31 minutes, from the sentence to the file. Most of that is thinking: in the last one, a vertical film of 22 seconds, the commands took 6 of the 31 minutes.
 
 ## How it checks its own work
 
@@ -138,6 +138,7 @@ Every film's folder has its own command, `b`:
 ./b sound                   # make the sound again after editing tools/sound.json
 ./b shot https://your.site  # a picture of a page, for the film to use
 ./b film                    # check, render, finish
+./b film --poster 38.5      # the same, with that moment as the poster and as the film's first frame
 ./b help
 ```
 
@@ -171,7 +172,7 @@ It prints a line per check and ends with `all tests passed`. [`tests/README.md`]
 
 Four test films, each made by a fresh agent with nothing but the skill and one sentence, and what each got stuck on:
 
-- **One skill.** `brag-taste` and its sibling are one brief now: the outcome, four firm rules, options, and what to avoid. The agent decides the rest. Nine guides became four, half as long.
+- **One skill.** `brag-taste` and its sibling are one brief now: the outcome, four firm rules, options, and what to avoid. The agent decides the rest. The instructions are five files instead of nine, half as long.
 - **One command.** Every film's folder has `b`, in place of a dozen Docker lines: `look`, `edit`, `sound`, `check`, `film`, `fonts`, `shot`, `add`.
 - **A film kit** (`film.js`): words placed by where they end up, cameras over a flat world and in space, a cursor, paper grain, light, and files loaded before the first frame. Everything a film draws is a function of its time.
 - **Music in the film's own chords**, with its own arpeggio and drums, composed in half the time.
